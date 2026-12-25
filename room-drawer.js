@@ -32,6 +32,7 @@
   var pendingEntry = null, entryGeneration = 0, lastOutcome = 'idle';
   var messages = {
     waiting: '正在准备房间…',
+    'character-failed': '角色模型加载失败，请检查网络后再次点击进入。',
     'resource-failed': '房间资源加载失败，可再次点击进入重试。',
     'parse-failed': '房间脚本无法执行，可再次点击进入重试。',
     'execution-failed': '房间初始化异常，当前页面不能安全重建，请手动刷新后再试。',
@@ -73,7 +74,7 @@
     if (moduleAttempt && !moduleAttempt.retryable) return;
     var mod = document.createElement('script');
     var attempt = { id: ++moduleNumber, node: mod, executed: false, loaded: false, failed: false, retryable: false };
-    mod.type = 'module'; mod.src = '/room/room.js?v=atelier-1&attempt=' + attempt.id;
+    mod.type = 'module'; mod.src = '/room/room.js?v=atelier-2&attempt=' + attempt.id;
     moduleAttempt = attempt; moduleState = 'loading';
     mod.addEventListener('error', function () {
       failModule(attempt, attempt.executed ? 'execution-failed' : 'resource-failed', !attempt.executed);
@@ -307,6 +308,9 @@
     pendingEntry = entry;
     publish('waiting');
     startModule();
+    if (moduleAttempt && moduleAttempt.loaded && window.__room && window.__room.characterLoadFailed) {
+      window.__room.retryCharacter();
+    }
     var started = Date.now();
     function check() {
       if (entry.done) return;
@@ -315,6 +319,9 @@
         finishEntry(entry, false); return;
       }
       if (moduleAttempt && moduleAttempt.failed) { finishEntry(entry, false, moduleAttempt.failure); return; }
+      if (moduleAttempt && moduleAttempt.loaded && window.__room && window.__room.characterLoadFailed) {
+        finishEntry(entry, false, 'character-failed'); return;
+      }
       if (moduleAttempt && moduleAttempt.loaded && sceneReady()) {
         moduleState = 'initialized'; stopModulePoll(moduleAttempt);
         section.classList.add('room-ready');

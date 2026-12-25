@@ -4,6 +4,45 @@ const assert = require('node:assert/strict');
 const H = require('./harness.cjs');
 const base = H.arg('url'), out = H.arg('out'), engine = H.arg('browser') || 'edge';
 
+async function checkCharacterRetry(browser) {
+  const page = await browser.newPage({ reducedMotion: 'reduce', serviceWorkers: 'block' });
+  let models = 0, modules = 0, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/room/room.js') modules++;
+  });
+  await page.route('https://**/*', route => route.abort());
+  await page.route('**/rinsoraneko.glb*', async route => {
+    if (++models === 1) return route.abort('connectionreset');
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto(base + '?releasePreview=1#about');
+    await page.click('#heroRoom');
+    await page.waitForFunction(() => RinsoraRoom.getState().lastOutcome === 'character-failed' &&
+      !heroRoom.disabled && heroRoomStatus.textContent.includes('角色模型'), null, { timeout: 10000 });
+    assert.equal(models, 1);
+    assert(await page.evaluate(() => !RinsoraRoom.isOpen() && __room.isPaused()));
+    const retry = page.waitForRequest('**/rinsoraneko.glb*');
+    await page.click('#heroRoom');
+    await retry;
+    // Cancel and reenter while the new download is still pending.
+    await page.keyboard.press('Escape');
+    await page.click('#heroRoom');
+    release();
+    await page.waitForFunction(() => RinsoraRoom.isOpen() && __room.frames() > 0);
+    assert.equal(modules, 1);
+    assert.equal(models, 2);
+    assert.equal(await page.locator('#roomDrawerMount canvas').count(), 1);
+    assert.equal(await page.evaluate(() => __room.character.children.length), 1);
+    console.log(engine, 'PASS character download recovery');
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 async function visit(browser, mobile) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1366, height: 768 };
   const p = await browser.newPage({
@@ -111,6 +150,7 @@ async function visit(browser, mobile) {
   const browser = await H.playwright().chromium.launch(engine === 'edge' ?
     { channel: 'msedge' } : { args: ['--enable-unsafe-swiftshader'] });
   try {
+    await checkCharacterRetry(browser);
     for (const mobile of [true, false]) await visit(browser, mobile);
   } finally {
     await browser.close();

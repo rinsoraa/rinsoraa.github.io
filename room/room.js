@@ -18616,9 +18616,24 @@ function Mp(e, t) {
 }
 ip.position.set(ap.position[0], ap.position[1], ap.position[2]);
 var Np = ap.faceTarget || [jd.position.x, jd.position.z];
-ip.rotation.y = Mp(Np[0] - ap.position[0], Np[1] - ap.position[2]), Ad.add(ip), window.__room = window.__room || {}, window.__room.character = ip, window.__room.setCharacterYaw = (e) => (ip.rotation.y = Number(e) || 0, ip.rotation.y), window.__room.setNight = (e) => (Vf = +!!e, window.dispatchEvent(new CustomEvent("room:night", { detail: { night: !!e } })), Vf), window.__room.getNight = () => Vf === 1, new Hl().load(rp.url, (e) => {
+ip.rotation.y = Mp(Np[0] - ap.position[0], Np[1] - ap.position[2]), Ad.add(ip), window.__room = window.__room || {}, window.__room.character = ip, window.__room.setCharacterYaw = (e) => (ip.rotation.y = Number(e) || 0, ip.rotation.y), window.__room.setNight = (e) => (Vf = +!!e, window.dispatchEvent(new CustomEvent("room:night", { detail: { night: !!e } })), Vf), window.__room.getNight = () => Vf === 1;
+
+// A failed GLB request must not require rebuilding the WebGL context.
+// Only retry after a confirmed failure, never overlap a slow download.
+let characterAttempt = 0;
+function loadCharacter() {
+	if (ip.children.length || (characterAttempt && !window.__room.characterLoadFailed)) return;
+	window.__room.characterLoadFailed = false;
+	const url = ++characterAttempt === 1 ? rp.url : rp.url + '?retry=' + characterAttempt;
+	new Hl().load(url, attachCharacter, undefined, error => {
+		if (!ip.children.length) window.__room.characterLoadFailed = true;
+		console.error("[character] GLB 加载失败：" + rp.url, error);
+	});
+}
+function attachCharacter(e) {
 	let t = e.scene, n = new rn().setFromObject(t), r = n.getSize(new W()), i = n.getCenter(new W());
 	if (!Number.isFinite(r.y) || r.y <= 0) {
+		window.__room.characterLoadFailed = true;
 		console.error("[character] GLB 包围盒异常，已放弃放置：", r.toArray());
 		return;
 	}
@@ -18643,9 +18658,10 @@ ip.rotation.y = Mp(Np[0] - ap.position[0], Np[1] - ap.position[2]), Ad.add(ip), 
 	}), ip.scale.setScalar(a), ip.add(t), sp.partsBound = 0, cp(t, e.animations), roomBatches.addCharacter(t, e.animations), scheduleRoomFrame();
 	let o = Ap();
 	console.log("[character] 已加载 " + rp.url + "：原始高度 " + r.y.toFixed(3) + "，缩放 " + a.toFixed(4) + "，最终身高 " + (r.y * a).toFixed(3) + (o ? "；面部世界坐标 (" + o.x.toFixed(3) + ", " + o.y.toFixed(3) + ", " + o.z.toFixed(3) + ")" : ""));
-}, void 0, (e) => {
-	console.error("[character] GLB 加载失败：" + rp.url, e);
-}), _f(Q, "projects", "PROJECTS", "THE LITTLE COMPUTER", "这里会陈列我的项目、实验和正在制作的小工具。下一步可以把它连接到个人网站的项目页面。", [
+}
+window.__room.retryCharacter = loadCharacter;
+loadCharacter();
+_f(Q, "projects", "PROJECTS", "THE LITTLE COMPUTER", "这里会陈列我的项目、实验和正在制作的小工具。下一步可以把它连接到个人网站的项目页面。", [
 	1.9,
 	1.5,
 	1.3
