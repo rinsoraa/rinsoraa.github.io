@@ -20,6 +20,7 @@ html.v4 {
   scrollbar-color: rgba(230, 146, 184, .62) transparent;
 }
 
+.top-links { display: none; }
 html.v4 ::selection {
   background: rgba(255, 143, 189, .28);
   color: var(--ink);
@@ -109,6 +110,17 @@ html.v4 .v4-meteor.m2 { top: 4vh; right: -28vw; width: 130px; animation-delay: 6
   93% { opacity: .82; }
   100% { opacity: 0; translate: -72vw 46vh; }
 }
+
+html.v4 body.no-aurora .scene::before,
+html.v4 body.no-decor .scene::after,
+html.v4 body.no-decor .v4-meteor { display: none; }
+html.v4 body:is(.room-open, .museum-open, .spa-post-open) :is(.aurora, .v4-meteor),
+html.v4 body:is(.room-open, .museum-open, .spa-post-open) .scene::before,
+html.v4 body:is(.room-open, .museum-open, .spa-post-open) .scene::after,
+html.v4 body:has(.welcome-screen.hidden) .welcome-card * { animation-play-state: paused; }
+/* The full-bleed scene slightly overhangs the viewport during parallax. */
+html.v4 body.room-open .scene { transform: none; }
+html.v4 body.room-open #starCanvas { visibility: hidden; }
 
 /* ---------- 欢迎页：更像一块有厚度的亚克力展示牌 ---------- */
 html.v4 .welcome-card {
@@ -349,10 +361,10 @@ html.v4 .settings-panel {
 /* The drawer stays in its focus-safe final geometry. Reveal its surface
    instead of moving the focused control outside the viewport on entry. */
 .settings-panel.open.focus-direct {
-  animation: settings-drawer-reveal .52s var(--ease) both;
+  animation: settings-drawer-reveal .3s var(--ease) both;
 }
 @keyframes settings-drawer-reveal {
-  from { opacity: .35; }
+  from { opacity: .64; }
   to { opacity: 1; }
 }
 .settings-close {
@@ -368,37 +380,7 @@ html.v4 .settings-panel {
 body.reduce-motion .settings-panel.open.focus-direct { animation: none; }
 
 /* ---------- 房间控件：藏在 3D 场景上的一小块玻璃 ---------- */
-html.v4 #roomLight {
-  position: fixed;
-  right: 24px; bottom: 24px;
-  z-index: 72;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border-radius: 999px;
-  color: #f7eef8;
-  background: rgba(22, 17, 31, .58);
-  border: 1px solid rgba(255, 255, 255, .2);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .14);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  font-size: 12px;
-  letter-spacing: .06em;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(8px);
-  transition: opacity .35s ease, transform .35s var(--v4-ease-out), background .2s;
-}
-html.v4 body.room-open #roomLight {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
-}
-html.v4 #roomLight:hover { background: rgba(42, 31, 50, .76); }
-html.v4 #roomLight .bulb { color: #ffd38a; font-size: 15px; text-shadow: 0 0 12px rgba(255, 190, 108, .8); }
-html.v4 #roomLight[data-night="0"] .bulb { color: #b9ddff; text-shadow: 0 0 12px rgba(140, 198, 255, .8); }
+/* 房间交互按钮和镜头栏由 room-drawer.css 统一布局。 */
 html.v4 .room-caption {
   position: fixed;
   left: 26px; bottom: 24px;
@@ -433,8 +415,9 @@ html.v4 .room-caption em { font-style: normal; color: rgba(255, 226, 239, .55); 
     background: rgba(255, 250, 253, .82);
   }
   html.v4 body.night .mobile-nav { background: rgba(28, 22, 38, .86); }
+}
+@media (max-width: 1150px) {
   html.v4 .room-caption { display: none; }
-  html.v4 #roomLight { display: none; }
 }
 @media (max-width: 620px) {
   html.v4 .welcome-card { perspective: none; }

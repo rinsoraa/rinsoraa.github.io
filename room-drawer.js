@@ -17,6 +17,7 @@
   // 关键：完全不改动文档滚动（不再插 100vh 的流内块），因此站点自身的滚动联动逻辑不受影响。
   var section = document.createElement('section');
   section.id = 'roomSection';
+  section.setAttribute('aria-label', '空凛的 3D 小窝');
   section.inert = true;
   section.setAttribute('aria-hidden', 'true');
   var mount = document.createElement('div');
@@ -72,7 +73,7 @@
     if (moduleAttempt && !moduleAttempt.retryable) return;
     var mod = document.createElement('script');
     var attempt = { id: ++moduleNumber, node: mod, executed: false, loaded: false, failed: false, retryable: false };
-    mod.type = 'module'; mod.src = '/room/room.js?v=rh-ui-hotfix-02&attempt=' + attempt.id;
+    mod.type = 'module'; mod.src = '/room/room.js?v=atelier-1&attempt=' + attempt.id;
     moduleAttempt = attempt; moduleState = 'loading';
     mod.addEventListener('error', function () {
       failModule(attempt, attempt.executed ? 'execution-failed' : 'resource-failed', !attempt.executed);
@@ -126,6 +127,7 @@
   up.tabIndex = -1;
   up.setAttribute('aria-hidden', 'true');
   up.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5V12M8 12l-4-4M8 12l4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  up.innerHTML += '<span>返回主页</span>';
   document.body.appendChild(up);
 
   var progress = 0, idleTimer = null, open = false, hintSeen = false, ready = false, returnFocus = null, returnScope = null, returnScrollY = 0;
@@ -361,6 +363,16 @@
   window.addEventListener('touchend', function () { lastY = null; }, { passive: true });
 
   up.addEventListener('click', leaveRoom);
+  // The return button lives outside the negative-stacking-context scene.
+  // Keep Tab inside the visible controls even when a camera hides some pins.
+  window.addEventListener('keydown', function (e) {
+    if (!open || e.defaultPrevented || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
+    var controls = [up].concat(Array.from(section.querySelectorAll('button')).filter(focusableTarget));
+    var index = controls.indexOf(document.activeElement);
+    var next = (index + (e.shiftKey ? -1 : 1) + controls.length) % controls.length;
+    e.preventDefault();
+    controls[index < 0 ? 0 : next].focus({ preventScroll: true });
+  });
 
   // pushState does not emit hashchange. Observe only the few ownership surfaces,
   // not the whole animated DOM, and cancel gesture requests before late readiness.
@@ -402,6 +414,8 @@
 
   window.addEventListener('room:hotspot', function (e) {
     var d = e.detail || {};
+    // The drawer owns routing. Do not also let the scene navigate the window.
+    if (e.cancelable) e.preventDefault();
     if (d.id === 'music') {
       var mb = document.querySelector('[data-museum]');
       if (mb) { mb.click(); return; }
@@ -409,14 +423,16 @@
       return;
     }
     leaveRoom();
+    var generation = entryGeneration;
     setTimeout(function () {
+      if (generation !== entryGeneration || pendingEntry || open || otherInputOwner()) return;
       var btn = document.querySelector('[data-target="' + d.id + '"]');
       if (btn) { btn.click(); return; }
       if (d.url && d.url.charAt(0) === '#') {
         var el = document.querySelector(d.url);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }, 620);
+    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 620);
   });
 
   render();

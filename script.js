@@ -41,9 +41,9 @@
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
     del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
   };
-  const reduceMotion = () => {
-    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
-  };
+  const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const pointerQuery = window.matchMedia?.('(pointer: fine)');
+  const reduceMotion = () => !!motionQuery?.matches;
   const rAF2 = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -78,9 +78,10 @@
   const PALETTE_OF = { candy: 'candy', sunset: 'sunset', lavender: 'lilac', lilac: 'lilac', mint: 'mint' };
   const PALETTES = ['candy', 'sunset', 'lilac', 'mint'];
 
-  /* 星尘实例稍后才创建；先用 null 占位，applyEffects() 里就能安全判空。
-     （不能直接写 typeof starfield —— const 在 TDZ 里连 typeof 都会抛错。） */
-  let starfield = null;
+  // 只暂停首页装饰，房间、展厅和文章各自管理自身交互。
+  const homeCovered = () => body.matches('.room-open,.museum-open,.spa-post-open');
+  let covered = homeCovered();
+  const motionPaused = () => covered || document.hidden || reduceMotion();
 
   /* ============================================================
      AppState —— 页面状态机
@@ -278,15 +279,13 @@
     AppState.effects = Object.assign({}, fx);
     body.classList.toggle('no-particles', !fx.particles);
     body.classList.toggle('no-ripple', !fx.ripple);
-    body.classList.toggle('no-tilt', !fx.tilt);
     body.classList.toggle('no-aurora', !fx.aurora);
     body.classList.toggle('no-decor', !fx.decor);
-    body.classList.toggle('cursor-on', fx.cursor && !reduceMotion());
     /* 只同步「特效开关」，夜间那个 .switch 没有 data-setting，不归这里管 */
     $$('.switch').forEach((b) => {
       if (b.dataset.setting) { b.classList.toggle('on', !!fx[b.dataset.setting]); b.setAttribute('aria-pressed', String(!!fx[b.dataset.setting])); }
     });
-    if (starfield) starfield.sync();
+    syncMotion();
   }
 
   /* ============================================================
@@ -600,7 +599,7 @@
   }
 
   /* -------------------------------------------------- 导航交互 --- */
-  $$('.radial-item,.mobile-nav button').forEach((btn) => {
+  $$('.radial-item,.mobile-nav button,.top-links button').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       /* 音乐博物馆那一项进的是 overlay 场景，不是分栏 ——
@@ -742,7 +741,7 @@
      纯视觉引导线，不移动任何头像；跑完自动清场。颜色读主题变量，
      换主题后入场粒子也跟着变。 */
   function spawnEntryParticles() {
-    if (!entryCanvas) return;
+    if (!entryCanvas || motionPaused() || !state.effects.particles) return;
     const from = $('.avatar-large', welcome);
     const to = $('.avatar-sidebar', app);
     if (!from || !to) return;
@@ -826,6 +825,8 @@
     AppState.isEntering = true;
     const token = ++entryToken;
     try { window.RinsoraMusic && window.RinsoraMusic.collapse && window.RinsoraMusic.collapse(); } catch (e) {}
+
+    if (reduceMotion()) return enterApp(true);
 
     /* reveal 光晕的中心 = 中央头像中心。这里只用于给光晕/粒子定位，
        头像本身原地不动 —— 这是和旧「头像飞行」方案的本质区别。 */
@@ -1091,7 +1092,7 @@
   /* 移动端底栏那一项也走同一个入口（上面的委托已经覆盖，这里只是兜底：
      万一将来节点结构变了，`data-museum` 仍然认得出来）。 */
   $$('[data-museum]').forEach((b) => {
-    if (b.classList.contains('radial-item') || b.closest('.mobile-nav')) return;
+    if (b.classList.contains('radial-item') || b.closest('.mobile-nav,.top-links')) return;
     b.addEventListener('click', (e) => { e.stopPropagation(); enterMuseum({ trigger: b }); });
   });
 
@@ -1531,7 +1532,10 @@
     }, true);
     // The browser may clear focus during its initial fragment commit without
     // dispatching a new focusin. Recheck ownership after that focusout task.
-    panel.addEventListener('focusout', () => {
+    panel.addEventListener('focusout', e => {
+      // A pointer can move focus between controls before mouseup. Returning
+      // focus to the top tab here would scroll the pressed control away.
+      if (e.relatedTarget && panel.contains(e.relatedTarget)) return;
       if (!isOpen() || focusCheck === epoch) return;
       const token = epoch; focusCheck = token;
       w.queueMicrotask(() => {
@@ -1645,96 +1649,98 @@
   /* ============================================================
      星尘（真 canvas，不是一堆 ✦）
      ============================================================ */
-  starfield = (() => {
+  const starfield = (() => {
     const canvas = $('#starCanvas');
-    const ctx = canvas ? canvas.getContext('2d') : null;
-    let dpr = 1, w = 0, h = 0, raf = 0, dots = [];
-    const COLORS = [[255, 150, 194], [255, 213, 127], [195, 178, 255], [159, 225, 210], [154, 206, 255]];
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return { sync() {} };
+
+    const colors = ['#ff96c2', '#ffd57f', '#c3b2ff', '#9fe1d2', '#9aceff'];
     const rand = (a, b) => Math.random() * (b - a) + a;
+    const interval = 1000 / 30;
+    let w = 0, h = 0, dpr = 0, dots = [], sprites = [], needsResize = true;
+    let raf = 0, previous = 0, next = 0, elapsed = 0;
+
+    /* 五种色彩、两种形状各画一次。帧内只需贴图，避开逐颗创建路径和模糊。 */
+    function sprite(color, star) {
+      const image = document.createElement('canvas');
+      image.width = image.height = Math.ceil(48 * dpr);
+      const pen = image.getContext('2d');
+      pen.setTransform(dpr, 0, 0, dpr, 24 * dpr, 24 * dpr);
+      pen.fillStyle = pen.shadowColor = color;
+      pen.shadowBlur = (star ? 12 : 9) * dpr;
+      if (star) {
+        pen.rotate(rand(-.5, .5));
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4, r = i % 2 ? 1.3 : 3.8;
+          pen.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+      } else {
+        pen.arc(0, 0, 2.2, 0, Math.PI * 2);
+      }
+      pen.fill();
+      return image;
+    }
 
     function resize() {
-      if (!ctx) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      needsResize = false;
+      // 限制高分屏的透明画布开销，窗口尺寸不变时保留粒子位置。
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4e6 / Math.max(1, innerWidth * innerHeight)));
+      if (innerWidth === w && innerHeight === h && ratio === dpr) return;
+      if (dpr !== ratio) {
+        dpr = ratio;
+        sprites = colors.map(color => [sprite(color, false), sprite(color, true)]);
+      }
       w = innerWidth; h = innerHeight;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      /* 桌面 100~140、移动 50~80 —— 按面积插值，宽屏自动多一点 */
-      const base = w <= 760 ? 56 : 108;
-      const n = Math.round(base + Math.min(32, (w * h) / 40000));
-      dots = Array.from({ length: n }, () => ({
+      const count = Math.round((w <= 760 ? 56 : 108) + Math.min(32, w * h / 40000));
+      dots = Array.from({ length: count }, () => ({
         x: rand(0, w), y: rand(0, h),
-        vx: rand(-.12, .12), vy: rand(-.10, .10),
-        r: rand(.9, 2.4), a: rand(.34, .88),
-        phase: rand(0, Math.PI * 2), speed: rand(.004, .012),
-        star: Math.random() < .34,
-        col: COLORS[Math.floor(Math.random() * COLORS.length)]
+        vx: rand(-7, 7), vy: rand(-6, 6),
+        size: rand(22, 52), alpha: rand(.34, .88),
+        phase: rand(0, Math.PI * 2), speed: rand(1, 2.4),
+        image: sprites[Math.floor(Math.random() * sprites.length)][Math.random() < .34 ? 1 : 0]
       }));
     }
+    window.addEventListener('resize', () => { needsResize = true; }, { passive: true });
 
-    function star(p, pulse) {
-      const rr = p.r * (1.2 + pulse * .55);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.phase);
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const ang = -Math.PI / 2 + i * Math.PI / 4;
-        const rad = i % 2 === 0 ? rr : rr * .35;
-        ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(ang) * rad, Math.sin(ang) * rad);
-      }
-      ctx.closePath();
-      ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${Math.min(.95, p.a * pulse)})`;
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${Math.min(.6, p.a)})`;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function frame(t) {
-      if (!state.effects.particles || reduceMotion()) { ctx.clearRect(0, 0, w, h); raf = 0; return; }
+    function drawStars(now) {
+      raf = requestAnimationFrame(drawStars);
+      if (now < next - 1) return;
+      // 按秒积分，让高刷屏和低帧率设备保持同样的漂移和呼吸节奏。
+      const dt = previous ? Math.min(.1, (now - previous) / 1000) : 0;
+      previous = now;
+      next = next + interval > now ? next + interval : now + interval;
+      elapsed += dt;
+      if (needsResize) resize();
       ctx.clearRect(0, 0, w, h);
       for (const p of dots) {
-        p.x += p.vx; p.y += p.vy;
+        p.x += p.vx * dt; p.y += p.vy * dt;
         if (p.x < -12) p.x = w + 12; else if (p.x > w + 12) p.x = -12;
         if (p.y < -12) p.y = h + 12; else if (p.y > h + 12) p.y = -12;
-        const pulse = .72 + .28 * Math.sin(p.phase + t * p.speed * 60);
-        if (p.star) { star(p, pulse); continue; }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${Math.min(.82, p.a * pulse)})`;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},.28)`;
-        ctx.fill();
+        const pulse = .75 + .25 * Math.sin(p.phase + elapsed * p.speed);
+        const size = p.size * (.65 + .35 * pulse);
+        ctx.globalAlpha = p.alpha * pulse;
+        ctx.drawImage(p.image, p.x - size / 2, p.y - size / 2, size, size);
       }
-      raf = requestAnimationFrame(frame);
     }
 
-    function start() {
-      if (!ctx) return;
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      if (!state.effects.particles || reduceMotion()) { ctx.clearRect(0, 0, w, h); return; }
-      raf = requestAnimationFrame(frame);
-    }
-
-    /* 特效开关变化时调用：开着就继续跑，关掉就立刻停手（不空转 rAF） */
     function sync() {
-      if (!state.effects.particles || reduceMotion()) {
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        if (ctx) ctx.clearRect(0, 0, w, h);
+      if (!state.effects.particles || motionPaused()) {
+        if (raf) cancelAnimationFrame(raf);
+        raf = previous = next = 0;
+        // 抽屉转场保留静帧，显式关闭粒子或减少动态效果时释放画布。
+        if ((!state.effects.particles || reduceMotion()) && w) {
+          canvas.width = canvas.height = w = h = dpr = 0;
+          dots = []; sprites = [];
+          needsResize = true;
+        }
       } else if (!raf) {
-        start();
+        raf = requestAnimationFrame(drawStars);
       }
     }
-
-    if (ctx) {
-      resize();
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else start();
-      });
-      window.addEventListener('resize', () => { resize(); }, { passive: true });
-    }
-    return { start: ctx ? start : () => {}, sync: ctx ? sync : () => {} };
+    return { sync };
   })();
 
   /* ============================================================
@@ -2026,75 +2032,143 @@
      initEffects —— 鼠标：卡片倾斜 / 光晕 / 涟漪 / 心形爆开
      ============================================================ */
   const cursorDot = $('#cursorDot'), cursorRing = $('#cursorRing'), ambientGlow = $('#ambientGlow');
-  let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
-  let glowX = mx, glowY = my;
-  let hoverCard = null;
-  let cursorRaf = 0;
-  const cursorCanMove = () => state.effects.cursor && !reduceMotion() && !document.hidden && matchMedia('(pointer: fine)').matches;
+  const scene = $('.scene'), sky = $('#starCanvas'), mascot = $('#landingMascot');
+  const hoverTargets = 'a,button,.card,.mp-btn,.mp-disc,.avatar-button,.radial-item,.bf-chip,input,textarea,select';
+  let mx = 0, my = 0, rx = 0, ry = 0, glowX = 0, glowY = 0;
+  let cursorRaf = 0, lastFrame = 0, pointerTarget = null, hoverCard = null;
+  const finePointer = () => pointerQuery?.matches !== false;
 
-  document.addEventListener('pointermove', (e) => {
-    mx = e.clientX; my = e.clientY;
-    if (cursorCanMove()) {
-      if (cursorDot) { cursorDot.style.left = mx + 'px'; cursorDot.style.top = my + 'px'; }
-      if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorLoop);
-    }
-
-    /* 卡片倾斜：只写两个比例变量（-0.5 ~ 0.5），角度在 CSS 里算。
-       这样「调手感」是改 CSS 的 --tilt-* ，不用动 JS。 */
-    if (state.effects.tilt && !reduceMotion() && e.pointerType !== 'touch') {
-      const card = e.target.closest && e.target.closest('.tilt-card');
-      if (card) {
-        const r = card.getBoundingClientRect();
-        if (r.width && r.height) {
-          card.style.setProperty('--tx', (((e.clientX - r.left) / r.width) - .5).toFixed(3));
-          card.style.setProperty('--ty', (((e.clientY - r.top) / r.height) - .5).toFixed(3));
-          hoverCard = card;
-          return;
-        }
-      }
-    }
-    if (hoverCard) {
-      hoverCard.style.removeProperty('--tx');
-      hoverCard.style.removeProperty('--ty');
-      hoverCard = null;
-    }
-  }, { passive: true });
-
-  document.addEventListener('pointerout', (e) => {
-    const card = e.target.closest && e.target.closest('.tilt-card');
-    if (!card) return;
-    if (e.relatedTarget && card.contains(e.relatedTarget)) return;
-    card.style.removeProperty('--tx');
-    card.style.removeProperty('--ty');
-    if (hoverCard === card) hoverCard = null;
-  }, { passive: true });
-
-  /* 光标环 + 环境光晕都用「目标点 → 缓动跟随」，mousemove 里不直接改 DOM */
-  function cursorLoop() {
-    cursorRaf = 0;
-    if (!cursorCanMove()) return;
-    rx += (mx - rx) * .18;
-    ry += (my - ry) * .18;
-    glowX += (mx - glowX) * .07;
-    glowY += (my - glowY) * .07;
-    if (cursorRing) { cursorRing.style.left = rx + 'px'; cursorRing.style.top = ry + 'px'; }
-    if (ambientGlow) { ambientGlow.style.left = glowX + 'px'; ambientGlow.style.top = glowY + 'px'; }
-    if (Math.max(Math.abs(mx-rx), Math.abs(my-ry), Math.abs(mx-glowX), Math.abs(my-glowY)) > .05) cursorRaf = requestAnimationFrame(cursorLoop);
+  // 抽屉会给 body 的直接子节点加 translate 过渡并重启命中测试。
+  // 光标层自行定位，既不能多延迟半秒，也不能隐身后挡住房间热区。
+  for (const layer of [cursorDot, cursorRing, ambientGlow]) {
+    if (layer) layer.style.pointerEvents = 'none';
+  }
+  if (cursorDot) cursorDot.style.transitionProperty = 'none';
+  if (cursorRing) cursorRing.style.transitionProperty = 'transform, border-color, background';
+  if (ambientGlow) {
+    ambientGlow.style.left = ambientGlow.style.top = '0';
+    ambientGlow.style.transitionProperty = 'opacity';
   }
 
-  document.addEventListener('pointerover', (e) => {
-    if (e.target.closest && e.target.closest('a,button,.card,.mp-btn,.mp-disc,.avatar-button,.radial-item,.bf-chip,input,textarea,select')) {
-      body.classList.add('cursor-hover');
+  function resetCard() {
+    if (!hoverCard) return;
+    for (const name of ['--tx', '--ty', '--spot-x', '--spot-y']) hoverCard.style.removeProperty(name);
+    hoverCard = null;
+  }
+
+  function resetTilt() {
+    resetCard();
+    for (const el of [scene, sky]) {
+      el?.style.removeProperty('--v4-bg-x');
+      el?.style.removeProperty('--v4-bg-y');
     }
-  });
-  document.addEventListener('pointerout', (e) => {
-    if (e.target.closest && e.target.closest('a,button,.card,.mp-btn,.mp-disc,.avatar-button,.radial-item,.bf-chip,input,textarea,select')) {
-      body.classList.remove('cursor-hover');
+    mascot?.style.removeProperty('--v4-rx');
+    mascot?.style.removeProperty('--v4-ry');
+  }
+
+  function resetPointer() {
+    if (cursorRaf) cancelAnimationFrame(cursorRaf);
+    cursorRaf = lastFrame = 0;
+    pointerTarget = null;
+    body.classList.remove('cursor-hover', 'cursor-on');
+    resetTilt();
+  }
+
+  function syncMotion() {
+    const { tilt, cursor, particles, ripple } = state.effects;
+    const paused = motionPaused();
+    body.classList.toggle('no-tilt', !tilt || reduceMotion() || !finePointer());
+    if (entryRaf && (paused || !particles)) clearEntryParticles();
+    if (paused || !ripple) $$('.click-ripple,.cursor-burst').forEach(el => el.remove());
+    if (paused || !finePointer() || (!cursor && !tilt)) {
+      resetPointer();
+    } else {
+      if (!tilt) resetTilt();
+      if (!cursor) body.classList.remove('cursor-hover', 'cursor-on');
     }
-  });
+    starfield.sync();
+  }
+  motionQuery?.addEventListener?.('change', syncMotion);
+  pointerQuery?.addEventListener?.('change', syncMotion);
+  document.addEventListener('visibilitychange', syncMotion);
+  new MutationObserver(() => {
+    const next = homeCovered();
+    if (covered === next) return;
+    covered = next;
+    syncMotion();
+  }).observe(body, { attributes: true, attributeFilter: ['class'] });
+
+  function trackPointer(e) {
+    if (e.pointerType === 'touch' || !finePointer() || motionPaused()) return;
+    if (!state.effects.cursor && !state.effects.tilt) return;
+    mx = e.clientX; my = e.clientY;
+    pointerTarget = e.target;
+    if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorLoop);
+  }
+  document.addEventListener('pointermove', trackPointer, { passive: true });
+  document.addEventListener('pointerover', trackPointer, { passive: true });
+  document.addEventListener('pointerleave', resetPointer);
+  window.addEventListener('blur', resetPointer);
+
+  /* 一帧只量一次卡片，同时更新高光和倾角。视差变量仅写在实际使用它们的层。 */
+  function cursorLoop(now) {
+    cursorRaf = 0;
+    const { cursor, tilt } = state.effects;
+    if (pointerTarget) {
+      const card = tilt && pointerTarget.closest?.('.tilt-card,.card');
+      const rect = card && card.getBoundingClientRect();
+      if (card !== hoverCard) resetCard();
+      if (rect?.width && rect.height) {
+        const x = (mx - rect.left) / rect.width, y = (my - rect.top) / rect.height;
+        card.style.setProperty('--tx', (x - .5).toFixed(3));
+        card.style.setProperty('--ty', (y - .5).toFixed(3));
+        card.style.setProperty('--spot-x', (x * 100).toFixed(1) + '%');
+        card.style.setProperty('--spot-y', (y * 100).toFixed(1) + '%');
+        hoverCard = card;
+      }
+      if (cursor) {
+        if (!body.classList.contains('cursor-on')) {
+          rx = glowX = mx; ry = glowY = my;
+          body.classList.add('cursor-on');
+        }
+        body.classList.toggle('cursor-hover', !!pointerTarget.closest?.(hoverTargets));
+        if (cursorDot) cursorDot.style.translate = mx + 'px ' + my + 'px';
+      }
+      pointerTarget = null;
+    }
+
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .1) : 1 / 60;
+    const follow = 1 - Math.exp(-6 * dt);
+    glowX += (mx - glowX) * follow;
+    glowY += (my - glowY) * follow;
+    if (cursor) {
+      const ring = 1 - Math.exp(-14 * dt);
+      rx += (mx - rx) * ring; ry += (my - ry) * ring;
+      if (cursorRing) cursorRing.style.translate = rx + 'px ' + ry + 'px';
+      if (ambientGlow) ambientGlow.style.translate = glowX + 'px ' + glowY + 'px';
+    }
+    if (tilt && html.classList.contains('v4')) {
+      const x = glowX / Math.max(1, innerWidth) * 2 - 1;
+      const y = glowY / Math.max(1, innerHeight) * 2 - 1;
+      for (const el of [scene, sky]) {
+        if (!el || (el === sky && !state.effects.particles)) continue;
+        el.style.setProperty('--v4-bg-x', (-x * 7).toFixed(2) + 'px');
+        el.style.setProperty('--v4-bg-y', (-y * 5).toFixed(2) + 'px');
+      }
+      if (mascot && !AppState.entered) {
+        mascot.style.setProperty('--v4-rx', (-y * 2.4).toFixed(2) + 'deg');
+        mascot.style.setProperty('--v4-ry', (x * 3.6).toFixed(2) + 'deg');
+      }
+    }
+    lastFrame = 0;
+    if (Math.max(Math.abs(mx - glowX), Math.abs(my - glowY)) > .1) {
+      lastFrame = now;
+      cursorRaf = requestAnimationFrame(cursorLoop);
+    }
+  }
 
   document.addEventListener('pointerdown', (e) => {
-    if (!state.effects.ripple || reduceMotion() || e.button !== 0) return;
+    if (!state.effects.ripple || motionPaused() || e.button !== 0) return;
     if (e.target.closest && e.target.closest('input,textarea,select')) return;
 
     const el = document.createElement('span');
@@ -2259,7 +2333,7 @@
      代码调用 API）之后 aria-current 会一直停在上一栏。
      函数声明会提升，navigateTo 里可以放心先引用。 */
   function syncA11y(page) {
-    $$('.radial-item,.mobile-nav button').forEach((b) => {
+    $$('.radial-item,.mobile-nav button,.top-links button').forEach((b) => {
       if (b.dataset.target === page) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
@@ -2268,7 +2342,7 @@
   function initA11y() {
     syncA11y(AppState.currentPage);
     document.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest('.radial-item,.mobile-nav button');
+      const b = e.target.closest && e.target.closest('.radial-item,.mobile-nav button,.top-links button');
       if (b) syncA11y(b.dataset.target);
     });
     /* 侧栏头像本身是个按钮，把状态说清楚 */

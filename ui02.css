@@ -7,6 +7,29 @@ html.ui02-preview #about {
   --u2-line: rgba(133, 101, 109, .18);
   --u2-shadow: 0 12px 34px rgba(100, 70, 93, .07);
 }
+/* Keep all destinations visible alongside the avatar menu on desktop. */
+@media (min-width: 861px) {
+  html.ui02-preview .topbar { align-items: center; gap: 12px; }
+  html.ui02-preview .top-links { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(2px, .55vw, 12px); }
+  html.ui02-preview .top-links button {
+    background: transparent; min-height: 42px; padding: 10px clamp(8px, 1vw, 18px);
+    position: relative; font-size: 14px; color: var(--ink); font-weight: 600;
+    border-radius: 14px; white-space: nowrap;
+  }
+  html.ui02-preview .top-links button:hover { background: var(--glass); }
+  html.ui02-preview .top-links button[aria-current="page"] { background: var(--accent-soft); }
+  html.ui02-preview .top-links button::after {
+    content: ""; position: absolute; height: 3px; bottom: 4px; left: 31%; right: 31%;
+    background: var(--accent-primary); border-radius: 10px; transform: scaleX(0);
+  }
+  html.ui02-preview .top-links button:is(:hover, [aria-current="page"])::after { transform: scaleX(1); }
+}
+@media (min-width: 861px) and (max-width: 1130px) {
+  html.ui02-preview .top-links button { padding-inline: 6px; font-size: 12px; }
+  html.ui02-preview .topbar .crumb .eyebrow { display: none; }
+  html.ui02-preview .topbar h2 { font-size: 23px; white-space: nowrap; }
+  html.ui02-preview .topbar .dock-label { display: none; }
+}
 /* Direct links must wait for the existing app.visible initialization boundary.
    This avoids painting an empty recent feed before initPage inserts its cards. */
 html.ui02-preview[data-pre-section="about"] #app:not(.visible) { visibility: hidden; }
@@ -187,4 +210,20 @@ html.ui02-preview #about .home-moments-group:has(#momentsTeaser:empty) { display
   html.ui02-preview #about .home-content-group :is(.u2-post, .u2-project):not(.u2-featured) { border-inline-start: 0; border-block-start: 1px solid var(--u2-line); }
   html.ui02-preview #about .home-content-group #momentsTeaser { grid-template-columns: minmax(0, 1fr); }
   html.ui02-preview #about .home-content-group #momentsTeaser .moment-card + .moment-card { border-inline-start: 0; border-block-start: 1px solid var(--u2-line); }
+}
+/* A small response on the object under the pointer. Article links keep
+   their untransformed hit area and keyboard focus ring. */
+@keyframes u2Blink { 0%, 35%, 65%, 100% { scale: 1 1; } 50% { scale: 1 .16; } }
+@keyframes u2Trace { from { stroke-dashoffset: 850; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.ui02-preview .top-links button::after { transition: transform .25s ease; }
+  html.ui02-preview #about .home-content-group :is(.u2-post, a.u2-project) { transition: background-color .26s ease; }
+  html.ui02-preview #about .u2-card-foot > span,
+  html.ui02-preview #about .u2-post-image img,
+  html.ui02-preview #about .u2-window-mark { transition: transform .35s var(--v4-ease-out); }
+  html.ui02-preview #about :is(.u2-post, a.u2-project):is(:hover,:focus-visible) .u2-card-foot > span { transform: translate(2px, -2px); }
+  html.ui02-preview #about .u2-post:is(:hover,:focus-visible) .u2-post-image img { transform: rotate(-1.6deg) scale(1.025); }
+  html.ui02-preview #about .u2-project:is(:hover,:focus-within) .u2-window-mark { transform: rotate(6deg) translateY(-4px); }
+  html.ui02-preview #about .u2-project:is(:hover,:focus-within) .u2-bot-face i { animation: u2Blink .65s ease; }
+  html.ui02-preview #about .u2-project:is(:hover,:focus-within) .u2-identity-pulse path { stroke-dasharray: 850; animation: u2Trace .86s ease-out; }
 }

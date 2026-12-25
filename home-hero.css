@@ -55,3 +55,163 @@
   #about .home-hero-status { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { #about .home-hero-button { transition: none; } }
+
+/* The welcome postcard shares the cover's artwork. Direct routes skip it,
+   and the entry animation keeps it painted until the fade finishes. */
+#welcomeScreen {
+  --letter-accent: color-mix(in srgb, var(--ink) 69%, var(--accent-primary));
+  --letter-padding: clamp(24px, 4vw, 56px);
+  min-height: 100svh;
+  padding: clamp(16px, 3vw, 42px);
+  grid-template-columns: minmax(0, 1fr);
+}
+#welcomeScreen .welcome-halo { height: min(78vw, 94svh, 920px); }
+body:not(.room-entering) #welcomeScreen.hidden { display: none; }
+#welcomeCard {
+  width: min(1120px, 100%); padding: 12px;
+  display: grid; grid-template-columns: minmax(380px, 44%) minmax(0, 1fr);
+  background: var(--glass-solid); border: 1px solid var(--bd);
+  border-radius: 36px; text-align: left;
+  box-shadow: var(--shadow), inset 0 1px var(--hi);
+  will-change: auto; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#welcomeCard::before { background: linear-gradient(140deg, var(--accent-soft), transparent 32%); }
+#welcomeCard::after { content: none; }
+.welcome-picture {
+  grid-area: 1 / 2; position: relative; border-radius: 25px;
+  overflow: hidden; background-color: #8f576b;
+}
+html:not([data-pre-section]) #welcomeScreen:not(.hidden) .welcome-picture,
+body.room-entering .welcome-picture {
+  background-image: var(--postcard-image, url("assets/illustrations/cover-bedroom-desktop.webp")),
+    linear-gradient(135deg, #464067, #995969 46%, #f9b685);
+  background-size: cover; background-position: 50% 10%;
+}
+.welcome-postmark {
+  position: absolute; right: 4%; top: 5%; width: min(28%, 138px);
+  color: rgba(255, 250, 227, .85); transform: rotate(-12deg);
+  filter: drop-shadow(0 1px 3px #59344b66);
+}
+.welcome-picture i {
+  position: absolute; left: 10%; top: 24%; width: 24px; height: 32px;
+  background: #fffbe9; clip-path: polygon(50% 0, 60% 35%, 69% 44%, 100% 50%, 69% 56%, 60% 65%, 50% 100%, 40% 65%, 31% 56%, 0 50%, 31% 44%, 40% 35%);
+}
+.welcome-picture i:nth-of-type(2) { left: 15%; top: 22%; width: 11px; height: 15px; animation-delay: -2.2s; }
+.welcome-picture i:nth-of-type(3) { left: 85%; top: 73%; width: 18px; height: 26px; animation-delay: -3.4s; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) #welcomeScreen:not(.hidden) .welcome-picture i {
+    animation-name: postcard-glint; animation-timing-function: ease-in-out;
+    animation-duration: 5s; animation-iteration-count: infinite;
+  }
+}
+@keyframes postcard-glint {
+  0%, 100% { transform: scale(.56) rotate(-6deg); opacity: .28; }
+  48% { transform: scale(1) rotate(6deg); opacity: 1; }
+}
+body.no-decor .welcome-picture i { display: none; }
+.welcome-letter {
+  grid-area: 1 / 1; position: relative; align-self: center; min-width: 0;
+  padding: clamp(26px, 5vh, 52px) var(--letter-padding);
+}
+.welcome-from { display: flex; align-items: center; gap: 18px; }
+.welcome-from .eyebrow {
+  margin: 0; font-size: 11px; letter-spacing: .18em; color: var(--letter-accent);
+}
+.welcome-from::after { content: ''; flex: 1; border-bottom: 1px dashed var(--ring); }
+#landingMascot { margin: 0; width: 72px; height: 72px; flex-shrink: 0; }
+#landingMascot .mascot-ring { inset: -3px; border-color: var(--accent-primary); }
+#landingMascot .avatar-glass {
+  width: 64px; height: 64px; border-radius: 50%; background: var(--bg); border-color: var(--bd);
+  box-shadow: 0 5px 16px var(--accent-soft);
+}
+#landingMascot .avatar-large { width: 48px; height: 48px; image-rendering: pixelated; filter: none; }
+#landingMascot .status-dot { right: 0; bottom: 3px; width: 14px; height: 14px; border-width: 3px; }
+#welcomeCard .welcome-name {
+  margin-top: 27px; font-size: clamp(54px, 5.5vw, 72px); line-height: 1.12;
+  letter-spacing: -.055em;
+}
+#welcomeCard .welcome-name span {
+  display: inline-block; position: relative; margin: 0; color: var(--letter-accent);
+  font: italic .62em/1 Georgia, "Times New Roman", serif; letter-spacing: -.04em;
+  transform: rotate(-5deg);
+}
+.welcome-name svg { position: absolute; left: 0; bottom: -.31em; width: 108%; color: var(--accent-primary); }
+#welcomeCard .welcome-nest { color: var(--letter-accent); letter-spacing: .09em; margin: 20px 0 12px -6px; }
+#welcomeCard .welcome-bio { color: var(--ink); font-size: clamp(13px, 1.2vw, 15px); text-wrap: pretty; }
+#enterBtn {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 14px; padding: 9px 10px 9px 23px;
+  margin: 28px 0 0; width: 100%; min-width: 0; text-align: left; color: #4c3549;
+  background: linear-gradient(105deg, var(--accent-primary), var(--accent-secondary));
+  box-shadow: 0 12px 24px var(--accent-soft), inset 0 1px var(--hi);
+}
+#enterBtn em { opacity: .87; font-weight: 700; }
+#enterBtn .enter-icon { border-radius: 50%; width: 38px; height: 38px; }
+#enterBtn:focus-visible, #landingPlayer :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Reserve the compact controls up front, so hover cannot move the entry
+   button. The playlist and failure actions expand in the normal flow. */
+#landingPlayer {
+  margin-top: 30px; padding-top: 20px; border-top: 1px dashed var(--ring);
+  border-radius: 0; min-height: 124px; container-type: inline-size;
+}
+#landingPlayer .mp-shell {
+  width: 100%; padding: 0; overflow: visible; background: transparent;
+  border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#landingPlayer .mp-meta { opacity: 1; transform: none; }
+#landingPlayer .mp-disc { width: 44px; height: 44px; }
+#landingPlayer .mp-artist, #landingPlayer .mp-times { color: var(--letter-accent); }
+#landingPlayer .mp-body { margin: 10px 0 0; max-height: none; opacity: 1; overflow: visible; }
+#landingPlayer .mp-progress { height: 5px; }
+#landingPlayer .mp-times { margin-top: 4px; font-size: 11px; }
+#landingPlayer .mp-ctrl { justify-content: center; margin: -17px 32px 0; flex-wrap: wrap; }
+#landingPlayer .mp-modebtn { order: -1; margin-left: 0; }
+#landingPlayer:not(.plist-open) .mp-playlist { visibility: hidden; }
+#landingPlayer .mp-btn:not(.mp-main) { color: var(--ink); }
+#landingPlayer .mp-main { color: #4c3549; background: var(--accent-primary); }
+#landingPlayer .mp-ctrl:has(.mp-addbtn) { margin: 0; }
+@container (max-width: 311px) {
+  #landingPlayer .mp-ctrl { margin: 0; gap: 4px; }
+}
+
+@media (max-width: 760px) {
+  #welcomeScreen { --letter-padding: clamp(14px, 4vw, 26px); padding: 12px; }
+  #welcomeCard { width: min(480px, 100%); padding: 8px; border-radius: 28px; grid-template-columns: minmax(0, 1fr); }
+  .welcome-picture { grid-area: 1 / 1; height: clamp(138px, 31svh, 290px); border-radius: 20px; }
+  .welcome-letter { grid-area: 2 / 1; padding-block: 0 15px; }
+  .welcome-from { margin-top: -27px; align-items: end; gap: 14px; }
+  .welcome-from .eyebrow { font-size: 10px; padding-bottom: 5px; }
+  .welcome-from::after { margin-bottom: 13px; }
+  #landingMascot { width: 62px; height: 62px; }
+  #landingMascot .avatar-glass { width: 58px; height: 58px; }
+  #landingMascot .avatar-large { width: 42px; height: 42px; }
+  #welcomeCard .welcome-name { font-size: 44px; margin-top: 14px; }
+  #welcomeCard .welcome-nest { margin-top: 14px; margin-bottom: 8px; font-size: 12px; }
+  #welcomeCard .welcome-bio { line-height: 1.8; }
+  #enterBtn { margin-top: 18px; }
+  #landingPlayer { margin-top: 18px; padding-top: 14px; }
+}
+@media (max-width: 430px) {
+  .welcome-picture { --postcard-image: url("assets/illustrations/cover-bedroom-mobile.webp"); }
+}
+@media (max-width: 360px) {
+  #enterBtn { gap: 6px; padding-left: 14px; }
+  #enterBtn em { font-size: 9px; letter-spacing: .08em; }
+}
+@media (max-width: 319px) {
+  .welcome-from { gap: 8px; }
+  .welcome-from .eyebrow { letter-spacing: .08em; }
+  #enterBtn { grid-template-columns: 1fr auto; }
+  #enterBtn em, #welcomeCard .welcome-bio br { display: none; }
+}
+@media (max-height: 670px) {
+  #welcomeScreen { padding-block: 8px; }
+  #welcomeCard .welcome-name { font-size: 42px; margin-top: 10px; }
+  #welcomeCard .welcome-nest { margin-block: 9px 6px; }
+  #enterBtn { margin-top: 12px; padding-block: 5px; }
+  #landingPlayer { margin-top: 14px; padding-top: 10px; }
+}
+@media (max-height: 670px) and (max-width: 760px) {
+  .welcome-picture { height: clamp(120px, 24svh, 165px); }
+  .welcome-letter { padding-bottom: 9px; }
+}

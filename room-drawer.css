@@ -10,7 +10,8 @@ body { --p: 0; background: transparent; }
   transition: opacity .5s ease, visibility .5s ease;
 }
 /* 只有真正拉开抽屉时才显形：ready 只表示场景加载完成，不能直接亮在主页背后。 */
-body.room-open #roomSection { opacity: 1; visibility: visible; }
+/* Make controls focusable on the first Tab, even during WebGL's first paint. */
+body.room-open #roomSection { opacity: 1; visibility: visible; transition-property: opacity; }
 #roomDrawerMount { position: absolute; inset: 0; }
 #roomDrawerMount canvas { display: block; width: 100% !important; height: 100% !important; }
 
@@ -29,8 +30,11 @@ body.room-open #roomSection { opacity: 1; visibility: visible; }
   position: absolute; inset: -20%; z-index: 4; pointer-events: none; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  animation: roomGrain 1.1s steps(2) infinite;
 }
+@media (prefers-reduced-motion: no-preference) {
+  body.room-open:not(.no-decor) #roomSection::before { animation: roomGrain 1.1s steps(2) infinite; }
+}
+body:not(.room-open) #roomSection .room-caption .dot { animation-play-state: paused; }
 @keyframes roomGrain {
   0% { transform: translate3d(0, 0, 0); }
   25% { transform: translate3d(-2%, 1%, 0); }
@@ -39,6 +43,9 @@ body.room-open #roomSection { opacity: 1; visibility: visible; }
   100% { transform: translate3d(0, 0, 0); }
 }
 body.room-open { overflow: hidden; }
+/* Translating the app temporarily gives fixed drawers a new containing block.
+   Clip those off-screen controls before mobile browsers expand the viewport. */
+body.room-open #app { overflow: clip; }
 body.room-open #roomDrawerMount canvas { animation: roomCanvasIn 1.15s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes roomCanvasIn {
   from { transform: scale(1.035); filter: saturate(1.15) brightness(.72) blur(2px); }
@@ -95,19 +102,90 @@ body.room-open:not(.museum-open) > #mmScene { visibility: hidden; }
   -webkit-mask-composite: xor; mask-composite: exclude; z-index: -1;
 }
 
-#roomUp {
-  position: fixed; left: 50%; bottom: 26px; top: auto;
-  transform: translateX(-50%) translateY(14px) scale(.9);
-  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.22); background: rgba(18,14,26,.58);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  color: #fff; cursor: pointer; opacity: 0; pointer-events: none; z-index: 71;
-  transition: opacity .3s ease, transform .3s cubic-bezier(.22,.8,.22,1), bottom .35s cubic-bezier(.22,.8,.22,1);
+/* Controls stay outside the scene camera transform. */
+#roomSection { --room-edge: clamp(14px, 2.1vw, 32px); }
+#roomUp, html.v4 #roomLight, #roomGuide, .room-views {
+  position: fixed; z-index: 72; display: flex; align-items: center; justify-content: center;
+  gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 24px;
+  font: 600 13px/1.2 system-ui, sans-serif; letter-spacing: .04em;
+  color: #fff8f0; background: rgba(30, 20, 36, .7);
+  border: 1px solid #fff6ea42; box-shadow: 0 8px 24px #1a122336, inset 0 1px #ffffff18;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  cursor: pointer; transition: opacity .3s ease, background-color .25s ease;
 }
-#roomUp.is-on { opacity: .94; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }
-#roomUp:hover { opacity: 1; }
-#roomUp svg path { transform: rotate(180deg); transform-origin: center; }
-body.lyrics-on #roomUp { bottom: calc(var(--bar-h, 76px) + 26px); }
+#roomUp {
+  left: max(clamp(14px, 2.1vw, 32px), env(safe-area-inset-left));
+  top: max(18px, env(safe-area-inset-top)); opacity: 0; pointer-events: none; visibility: hidden;
+}
+#roomUp svg { transform: rotate(90deg); }
+#roomUp.is-on { opacity: 1; visibility: visible; pointer-events: auto; }
+html.v4 #roomLight, #roomGuide { top: max(18px, env(safe-area-inset-top)); }
+html.v4 #roomLight { right: max(var(--room-edge), env(safe-area-inset-right)); width: 91px; }
+html.v4 #roomLight .bulb { color: #ffd88b; font-size: 18px; }
+html.v4 #roomLight[data-night="0"] .bulb { color: #ffbe81; }
+#roomGuide { right: calc(max(var(--room-edge), env(safe-area-inset-right)) + 100px); }
+#roomGuide[aria-pressed="true"] svg { color: #ffdb98; }
+#roomUp:hover, html.v4 #roomLight:hover, #roomGuide:hover { background: #402c46eb; }
+#roomUp:focus-visible, #roomSection button:focus-visible { outline: 3px solid #ffe699; outline-offset: 3px; }
+#roomGuide svg, .room-views svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.room-views {
+  gap: 3px; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  padding: 5px; border-radius: 30px; cursor: auto; white-space: nowrap;
+}
+.room-views button {
+  border-radius: 24px; background: transparent; display: flex; align-items: center; justify-content: center;
+  padding: 12px 17px; gap: 8px; color: #fff5ed; font: inherit; min-height: 44px;
+  transition: background .24s ease, color .24s ease;
+}
+.room-views button:hover { background: #ffffff21; }
+.room-views button[aria-pressed="true"] { background: #ffeed6; color: #39273a; box-shadow: 0 3px 12px #160f2633; }
+.room-pins { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.room-pin {
+  position: absolute; left: 0; top: 0; padding: 0; background: none; width: 44px; height: 44px;
+  pointer-events: auto; border-radius: 50%; display: grid; place-items: center; color: white;
+}
+.room-pin[hidden] { display: none; }
+.room-pin::before {
+  content: ""; border-radius: 50%; width: 19px; height: 19px; border: 1px solid #fff6ca;
+  background: radial-gradient(circle, #fff9e1 0 3px, #47243199 4px);
+  box-shadow: 0 0 0 4px #fff5c43b, 0 2px 9px #331721a6;
+}
+.room-pin span {
+  position: absolute; bottom: 100%; background: #281f30e8; box-shadow: 0 4px 14px #22132840;
+  border: 1px solid #ffebc688; color: #fff2db; border-radius: 16px; padding: 8px 12px;
+  white-space: nowrap; font: 600 13px/1.15 system-ui, sans-serif;
+  opacity: 0; transform: translateY(5px); pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.room-pin.align-left span { left: 0; }
+/* The plush is an easter egg. Its face stays clear, including on touch. */
+.room-pin[data-pin="cat"]::before { display: none; }
+.room-pin[data-pin="cat"] span { bottom: calc(100% + 16px); }
+@media (hover: none), (pointer: coarse) {
+  .room-pin:not([data-pin="cat"]) span { opacity: 1; transform: none; font-size: 11px; padding: 6px 9px; pointer-events: auto; }
+}
+.room-pin.align-right span { right: 0; }
+@media (max-width: 520px) {
+  #roomSection:has([data-view="wide"][aria-pressed=true]) .room-pin[data-pin="music"] span { top: 100%; bottom: auto; }
+  #roomSection:has([data-view="wide"][aria-pressed=true]) .room-pin[data-pin="moments"] span { left: -9px; }
+}
+.room-pin:is(:hover,:focus-visible,.is-near) span { opacity: 1; transform: none; }
+.room-pin:is(:hover,:focus-visible,.is-near)::before { background: #fff0b8; box-shadow: 0 0 20px #ffe7a0; }
+@keyframes roomPinBreathe { 50% { box-shadow: 0 0 0 8px #fff5c412, 0 0 18px #ffbc69aa; } }
+@media (prefers-reduced-motion: no-preference) {
+  body.room-open:not(.no-decor) .room-pin::before { animation: roomPinBreathe 3s ease-in-out infinite; }
+}
+@media (max-width: 520px) {
+  .room-views { width: min(360px, calc(100% - 24px)); gap: 1px; bottom: max(14px, env(safe-area-inset-bottom)); }
+  .room-views button { flex: 1; gap: 5px; padding-inline: 4px; }
+  #roomGuide, #roomUp, html.v4 #roomLight { padding-inline: 10px; font-size: 12px; gap: 5px; }
+  html.v4 #roomLight { width: 74px; }
+  #roomGuide { right: calc(var(--room-edge) + 80px); }
+}
+@media (max-height: 500px) {
+  #roomUp, #roomGuide, html.v4 #roomLight { top: max(8px, env(safe-area-inset-top)); }
+  .room-views { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
 @media (prefers-reduced-motion: reduce) { #roomHint, #roomUp { transition: opacity .01s linear; } }
 @media (prefers-reduced-motion: reduce) {
   body.room-open > *, body:not(.room-open) > *, #roomSection { transition-duration: .01s !important; }

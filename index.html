@@ -35,7 +35,7 @@
   document.head.appendChild(guard);
   const critical = (location.hash || '').toLowerCase() === '#moments';
   // Only the active direct album competes for the startup network queue.
-  if (critical) for (const [href, as] of [['ui02.css?v=rh-ui-hotfix-01', 'style'], ['memory-gallery-model.js?v=ui04b2-1', 'script'], ['memory-gallery.js?v=rh02fu1-1', 'script']]) {
+  if (critical) for (const [href, as] of [['ui02.css?v=atelier-1', 'style'], ['memory-gallery-model.js?v=ui04b2-1', 'script'], ['memory-gallery.js?v=rh02fu1-1', 'script']]) {
     const hint = document.createElement('link'); hint.rel = 'preload'; hint.as = as; hint.href = href; document.head.appendChild(hint);
   }
   const loader = document.createElement('script'); loader.src = 'memory-gallery-loader.js?v=rh02fu1-1'; loader.fetchPriority = critical ? 'high' : 'low';
@@ -57,7 +57,7 @@
         hint.href = 'assets/illustrations/' + href; hint.fetchPriority = 'high';
         document.head.appendChild(hint);
       }
-      for (const [href, as] of [['ui02.css?v=rh-ui-hotfix-01', 'style'], ['cover-stage.css?v=rh-ui-hotfix-01', 'style'], ['cover-stage.js?v=rh-ui-hotfix-01', 'script']]) {
+      for (const [href, as] of [['ui02.css?v=atelier-1', 'style'], ['cover-stage.css?v=atelier-1', 'style'], ['cover-stage.js?v=atelier-1', 'script']]) {
         const hint = document.createElement('link'); hint.rel = 'preload'; hint.as = as; hint.href = href;
         document.head.appendChild(hint);
       }
@@ -136,12 +136,12 @@
      room/room.css 是独立 3D 试玩页的样式，内含 :root/body/h1 等全局规则；
      嵌入首页时 canvas 已由 room.js + room-drawer.css 负责尺寸，不再加载它，
      避免把首页的根背景、状态点、字体等一起污染。 -->
-<link rel="stylesheet" href="room-drawer.css">
+<link rel="stylesheet" href="room-drawer.css?v=atelier-1">
 <!-- V4 视觉增强层：必须最后加载，用独立命名空间覆盖微光 / 玻璃 / 房间控件 -->
-<link rel="stylesheet" href="v4.css?v=rh-ui-hotfix-02">
-<link rel="stylesheet" href="home-hero.css">
+<link rel="stylesheet" href="v4.css?v=atelier-1">
+<link rel="stylesheet" href="home-hero.css?v=atelier-1">
 <!-- UI-02 is opt-in; this file only activates presentation for ?ui02=1. -->
-<script src="ui02.js?v=rh-ui-hotfix-01"></script>
+<script src="ui02.js?v=atelier-1"></script>
 <script>
 // Strict Lab opt-in: no gallery assets or detail data on ordinary visits.
 if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchParams(location.search).get('lab') === '1') {
@@ -220,7 +220,7 @@ if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchPar
     document.querySelector('link[rel="stylesheet"][href^="ui02.css"]')?.setAttribute('blocking', 'render');
     const coverStyle = document.createElement('link');
     coverStyle.rel = 'stylesheet';
-    coverStyle.href = 'cover-stage.css?v=rh-ui-hotfix-01';
+    coverStyle.href = 'cover-stage.css?v=atelier-1';
     coverStyle.dataset.coverStageStyles = '1';
     coverStyle.dataset.coverStageState = 'loading';
     coverStyle._rinsoraCoverReady = new Promise(resolve => {
@@ -239,7 +239,7 @@ if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchPar
     coverStyle.setAttribute('blocking', 'render');
     document.head.appendChild(coverStyle);
     const coverScript = document.createElement('script');
-    coverScript.src = 'cover-stage.js?v=rh-ui-hotfix-01';
+    coverScript.src = 'cover-stage.js?v=atelier-1';
     coverScript.defer = true;
     const scriptDeadline = setTimeout(coverFallback, 12000);
     coverScript.addEventListener('load', () => clearTimeout(scriptDeadline), { once: true });
@@ -339,42 +339,42 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
 <main class="welcome-screen" id="welcomeScreen">
   <div class="welcome-halo" aria-hidden="true"></div>
   <div class="welcome-card glass" id="welcomeCard">
-    <div class="window-head">
-      <div class="window-dots"><i></i><i></i><i></i></div>
-      <span>rinsora://welcome</span>
-      <span class="window-id">01</span>
+    <div class="welcome-picture" aria-hidden="true">
+      <svg class="welcome-postmark" viewBox="0 0 144 84" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M2 37c18-15 39 14 64-2M2 45c18-15 39 14 64-2M2 53c18-15 39 14 64-2"/>
+        <circle cx="101" cy="41" r="36" stroke-width="1.6"/>
+        <circle cx="101" cy="41" r="31" stroke-dasharray="1 4"/>
+        <path d="M85 42l16-14 16 14m-28-3v14h24V39M98 53v-9h6v9m4-19v-5h4v9" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M88 22q0 6-5 6 5 0 5 6 0-6 5-6-5 0-5-6Z" fill="currentColor"/>
+      </svg>
+      <i></i><i></i><i></i>
     </div>
 
-    <div class="mascot-wrap" id="landingMascot">
-      <div class="mascot-orbit orbit-one"></div>
-      <div class="mascot-orbit orbit-two"></div>
-      <div class="mascot-ring"></div>
-      <div class="avatar-glass">
-        <img class="avatar avatar-large" src="assets/avatar.png" alt="空凛的头像" onerror="this.onerror=null;this.src='assets/avatar.svg'">
+    <div class="welcome-letter">
+      <div class="welcome-from">
+        <div class="mascot-wrap" id="landingMascot">
+          <div class="mascot-ring"></div>
+          <div class="avatar-glass">
+            <img class="avatar avatar-large" src="assets/avatar.png" alt="空凛的头像" onerror="this.onerror=null;this.src='assets/avatar.svg'">
+          </div>
+          <span class="status-dot" title="在线"></span>
+        </div>
+        <p class="eyebrow">A POSTCARD FROM</p>
       </div>
-      <span class="status-dot" title="在线"></span>
-      <div class="mascot-sticker sticker-a">♡</div>
-      <div class="mascot-sticker sticker-b">✦</div>
+
+      <h1 class="welcome-name">空凛 <span>Rinsora<svg viewBox="0 0 160 18" aria-hidden="true"><path d="M3 14Q71-2 156 7Q106 5 64 15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"/></svg></span></h1>
+      <p class="welcome-nest">「罐头商铺」 · 世界里小小的一隅</p>
+      <p class="welcome-bio">记录喜欢的东西，也记录正在成为的自己。<br>这里是我的小窝，欢迎进来坐坐 ♡</p>
+
+      <button class="enter-btn magnetic" id="enterBtn" type="button">
+        <span>进入主页</span>
+        <em aria-hidden="true">VISIT HOME</em>
+        <span class="enter-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </span>
+      </button>
+      <div id="landingPlayer"></div>
     </div>
-
-    <p class="eyebrow">✿ WELCOME TO MY LITTLE HOME ✿</p>
-    <h1 class="welcome-name">空凛<span>Rinsora</span></h1>
-    <div class="welcome-nest">「罐头商铺」 · 世界里小小的一隅</div>
-    <p class="welcome-bio">记录一些喜欢的东西，也记录正在成为的自己。<br>这里是我的个人小窝，欢迎进来坐坐 ♡</p>
-
-    <div class="landing-meta">
-      <span><i class="tiny-dot"></i> currently online</span>
-      <span>AI · Minecraft · Web · 乱七八糟</span>
-    </div>
-
-    <div id="landingPlayer"></div>
-
-    <button class="enter-btn magnetic" id="enterBtn" type="button">
-      <span class="enter-icon">↗</span>
-      <span>进入小窝</span>
-      <em>ENTER MY ROOM</em>
-    </button>
-    <p class="tip">点击后，头像会化作光晕唤醒整个小窝，音乐播放器收起为常驻唱片机</p>
   </div>
 </main>
 
@@ -445,6 +445,13 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
         <p class="eyebrow">MY LITTLE SPACE</p>
         <h2 id="sectionTitle">主页</h2>
       </div>
+      <nav class="top-links" aria-label="快捷导航">
+        <button type="button" data-target="about">主页</button>
+        <button type="button" data-target="blog">博客</button>
+        <button type="button" data-target="projects">项目</button>
+        <button type="button" data-target="moments">碎碎念</button>
+        <button type="button" data-museum="1">音乐博物馆</button>
+      </nav>
       <div class="top-actions">
         <button class="soft-btn dock-btn" id="themeBtn" type="button" title="切换夜间模式" aria-label="切换夜间模式">
           <span class="dock-ic">
@@ -460,7 +467,7 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
           <span class="dock-label">歌词</span>
         </button>
         <button class="soft-btn dock-btn settings-open" id="settingsBtn" type="button" aria-label="打开设置">
-          <span class="dock-ic">⚙</span>
+          <span class="dock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></span>
           <span class="dock-label">外观</span>
         </button>
       </div>
@@ -490,7 +497,7 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
           </figure>
           <div class="home-hero-actions">
             <a class="home-hero-button home-hero-primary" href="#projects" data-target="projects" id="heroProjects">探索作品 <span aria-hidden="true">↗</span></a>
-            <button class="home-hero-button" type="button" id="heroRoom">进入我的房间 <span aria-hidden="true">→</span></button>
+            <button class="home-hero-button" type="button" id="heroRoom"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 22 7.5v9L12 22 2 16.5v-9zM2 7.5 12 13l10-5.5M12 13v9M7 5l10 5.5"/></svg>进入 3D 小窝</button>
             <p class="home-hero-status" id="heroRoomStatus" role="status"></p>
           </div>
         </div>
@@ -713,8 +720,8 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
 
     <div class="set-pane" data-pane="aboutSite">
       <div class="lab-card">
-        <span>VERSION</span><strong>Rinsora Home V3</strong>
-        <p>把小窝从「几个页面」变成一个连续的空间：统一的状态机与转场、五套可换的主题引擎、分层动态背景、极坐标扇形导航、时间线与更稳的播放器。</p>
+        <span>ABOUT</span><strong>Rinsora’s Home</strong>
+        <p>在这里读读博客，翻翻作品，或去 3D 小窝坐一会儿。试着点亮书桌旁的屏幕，听听唱机里的收藏，再摸摸床上的小猫。</p>
       </div>
       <div class="lab-list">
         <div><span>DESIGN</span><b>Candy / Macaron / Acrylic</b></div>
@@ -961,17 +968,17 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
 <script src="blog-admin.js"></script>
 <!-- 音乐博物馆（music-museum-data.js / music-museum.js）与它的 CSS 改为
      首次进馆时由 script.js 的 loadMuseum() 按需注入，见 enterMuseum 上方。 -->
-<script src="script.js?v=rh02fu1-1"></script>
+<script src="script.js?v=atelier-1"></script>
 
 <!-- Step 3：房间抽屉。room-drawer.js 先设置 __ROOM_OPTIONS__，随后 module 版 room.js 才执行 -->
 <div id="roomDrawer" aria-hidden="true"><div id="roomDrawerMount"></div></div>
 <button id="roomCloseBtn" type="button">收起房间</button>
 <div id="roomPullHint" aria-hidden="true">↑ SCROLL TO ENTER MY ROOM</div>
 <div id="roomRotateHint" aria-hidden="true"><div>请把手机横过来<small>横屏才能进入房间</small></div></div>
-<script src="room-drawer.js?v=rh-ui-hotfix-02"></script>
-<script src="home-hero.js?v=rh01-1"></script>
+<script src="room-drawer.js?v=atelier-1"></script>
+<script src="home-hero.js?v=atelier-1"></script>
 <!-- V4：视觉增强 / 房间灯光控件；失败时静默降级，不影响任何既有逻辑 -->
-<script src="v4.js"></script>
+<script src="v4.js?v=atelier-1"></script>
 <!-- room.js 由 room-drawer.js 在首次进入房间时注入。 -->
 <script type="application/ld+json">
 {

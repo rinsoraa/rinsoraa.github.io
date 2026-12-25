@@ -83,7 +83,11 @@ class Handler(BaseHTTPRequestHandler):
   if body:
    try:self.wfile.write(data[start:end+1])
    except(ConnectionError,BrokenPipeError):pass
-server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+# Concurrent browser contexts can request the room's texture atlas and
+# individual materials together. Queue bursts before starting worker threads.
+class PreviewServer(ThreadingHTTPServer):
+ request_queue_size=128
+server=PreviewServer(('127.0.0.1',args.port),Handler)
 print(json.dumps({'url':f'http://127.0.0.1:{server.server_port}/',**{k:v for k,v in identity.items()if k!='files'}}),flush=True)
 try:server.serve_forever()
 except KeyboardInterrupt:pass

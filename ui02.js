@@ -5,7 +5,7 @@
   document.documentElement.classList.add('ui02-preview');
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'ui02.css?v=rh-ui-hotfix-01';
+  css.href = 'ui02.css?v=atelier-1';
   document.head.appendChild(css);
 
   const esc = (value) => String(value == null ? '' : value)

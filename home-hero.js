@@ -7,8 +7,8 @@
   const image = document.getElementById('homeHeroImage');
   function prepareImage() {
     image.loading = 'eager';
-    // Cover's workbench is a 130px vignette on mobile. Its existing eager
-    // loading remains, but the room background owns the critical image slot.
+    // The cover already has a high-priority background. Eager
+    // loading can prepare the foreground without competing for that slot.
     image.fetchPriority = document.documentElement.classList.contains('cover-preview') ? 'low' : 'high';
   }
   document.getElementById('enterBtn')?.addEventListener('click', prepareImage, { capture: true, once: true });

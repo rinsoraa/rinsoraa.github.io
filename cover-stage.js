@@ -10,7 +10,7 @@
   root.classList.add('cover-preview');
   const existingStyles = document.querySelector('[data-cover-stage-styles]');
   const css = existingStyles || document.createElement('link');
-  if (!existingStyles) { css.rel = 'stylesheet'; css.href = 'cover-stage.css?v=ui03f-1'; }
+  if (!existingStyles) { css.rel = 'stylesheet'; css.href = 'cover-stage.css?v=atelier-1'; }
   // A failed CSS request can still expose a non-null, unusable sheet object.
   // The head bootstrap records load/error before either event can race this JS.
   const stylesReady = css._rinsoraCoverReady || new Promise(resolve => {

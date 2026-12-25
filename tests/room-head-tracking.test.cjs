@@ -9,6 +9,7 @@ class Vector {
   copy(v) { return this.set(v.x, v.y, v.z); }
   clone() { return new Vector(this.x, this.y, this.z); }
   sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
+  distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
   normalize() { const n = Math.hypot(this.x, this.y, this.z) || 1; this.x /= n; this.y /= n; this.z /= n; return this; }
   applyQuaternion() { return this; } // Identity parent/rest frame; real GLB covered in browser.
 }
@@ -20,7 +21,10 @@ function harness(yaw, pitch, pointer = true) {
       quaternion: {slerp(q) { outputs.push(q.direction.clone()); }}}, Sp: identity,
     vp: new Vector(), Tp: new Vector(), Dp: new Vector(), Op: identity, wp: new Vector(0, 0, -1),
     kp: {setFromUnitVectors(a, b) { this.direction = b.clone(); return this; }, premultiply() { return this; }},
-    _p: {setFromCamera() {}, intersectObject() { return [{point: target, object: {name: 'test-room-surface'}}]; }}, tf: {}, jd: {position: target}, Q: {},
+    _p: {setFromCamera() {}, ray: {at(distance, v) {
+      assert(distance > 0 && distance < 1, 'Gaze must stay between the unit-distance camera and head');
+      return v.set(target.x * (1 - distance), target.y * (1 - distance), target.z * (1 - distance));
+    }}}, tf: {}, jd: {position: target},
     V: {clamp: (n, lo, hi) => Math.max(lo, Math.min(hi, n))}, Math};
   vm.createContext(state); vm.runInContext(source.slice(from, to), state);
   return {state, outputs, step() { state.jp(1 / 60); }};
@@ -41,6 +45,12 @@ for (const [yaw, pitch] of [[.4, .2], [3, 0], [-3, 0], [2.6, 1.3], [-2.6, -1.3]]
   h.state.hp.enabled = false; const count = h.outputs.length; h.step(); assert.equal(h.outputs.length, count);
   h.state.xp = null; h.step();
 }
+// The pointer ray passes to the right of the face. The gaze should move
+// laterally without turning around toward the wall behind the character.
+const side = harness(0, 0);
+side.state._p.ray.at = (distance, v) => v.set(.6 * distance, 0, .8 * distance - 1);
+for (let i = 0; i < 240; i++) side.step();
+assert(side.outputs.at(-1).x > .1 && side.outputs.at(-1).z < -.5);
 const fallback = harness(2.9, -.9, false); for (let i = 0; i < 240; i++) fallback.step();
 assert(Math.abs(Math.atan2(-fallback.outputs.at(-1).x, -fallback.outputs.at(-1).z)) <= 1.31 + 1e-8);
 console.log('PASS actual room head tracking: applied yaw/pitch limits, rear targets, normal tracking, disabled/missing head and camera fallback');

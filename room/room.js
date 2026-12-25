@@ -15581,7 +15581,7 @@ var fd = {
 function md({ renderer: e, scene: t, camera: n, width: r, height: i, lightWorldPos: a }) {
 	let o = new Xu(e, new rt(r, i, {
 		type: p,
-		samples: 4
+		samples: compactRoom ? 0 : 4
 	}));
 	o.addPass(new Zu(t, n));
 	let s = new dd(t, n, r, i);
@@ -15602,7 +15602,7 @@ function md({ renderer: e, scene: t, camera: n, width: r, height: i, lightWorldP
 	o.addPass(u), o.addPass(new td());
 	let d = {
 		enabled: !0,
-		gtao: !0,
+		gtao: !compactRoom,
 		gtaoIntensity: .12,
 		bloom: !0,
 		godRays: !1,
@@ -15613,7 +15613,7 @@ function md({ renderer: e, scene: t, camera: n, width: r, height: i, lightWorldP
 		grain: .002,
 		saturation: 1.16,
 		liftDay: .017,
-		liftNight: .042,
+		liftNight: .027,
 		vignetteDay: .34,
 		vignetteNight: .38,
 		gtaoNightScale: .55
@@ -15634,7 +15634,7 @@ function md({ renderer: e, scene: t, camera: n, width: r, height: i, lightWorldP
 		state: d,
 		apply: f,
 		setSize(e, t) {
-			o.setSize(e, t), c.setSize(e, t), u.uniforms.uResolution.value.set(e, t), l.uniforms.uAspect.value = e / Math.max(1, t);
+			o.setSize(e, t), u.uniforms.uResolution.value.set(e, t), l.uniforms.uAspect.value = e / Math.max(1, t);
 		},
 		update(e, t, r) {
 			u.uniforms.uTime.value = t, u.uniforms.uLift.value = d.liftDay + (d.liftNight - d.liftDay) * r, u.uniforms.uVignette.value = d.vignetteDay + (d.vignetteNight - d.vignetteDay) * r, s.enabled && (s.blendIntensity = d.gtaoIntensity * (1 - (1 - d.gtaoNightScale) * r));
@@ -15697,11 +15697,22 @@ Ad.background = new J("#eadbd3"), Ad.fog = new Vt("#eadbd3", 18, 38);
 var jd = new Ca(38, 1, .1, 100);
 jd.position.set(11, 9, 13);
 var Md = new Tl({
-	antialias: !0,
+	antialias: false, // multisampling belongs to the post-processing target
 	alpha: !1,
 	powerPreference: "high-performance"
 });
-Md.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)), Md.shadowMap.enabled = !0, Md.shadowMap.type = 1, Md.outputColorSpace = M, Md.toneMapping = 4, Md.toneMappingExposure = 1.15, _d.appendChild(Md.domElement);
+// Keep software rendering and high-density phone screens inside a smaller
+// framebuffer budget. No renderer identifier is stored or transmitted.
+const compactRoom = (() => {
+	if (matchMedia('(pointer: coarse)').matches) return true;
+	const gl = Md.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+	return !!info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+})();
+function roomPixelRatio(width, height) {
+	const maxPixels = compactRoom ? 920000 : 2350000;
+	return Math.min(devicePixelRatio || 1, compactRoom ? 1.45 : 1.75, Math.sqrt(maxPixels / (width * height)));
+}
+Md.setPixelRatio(roomPixelRatio(innerWidth, innerHeight)), Md.shadowMap.enabled = !0, Md.shadowMap.type = 1, Md.outputColorSpace = M, Md.toneMapping = 4, Md.toneMappingExposure = 1.15, _d.appendChild(Md.domElement);
 var Nd = md({
 	renderer: Md,
 	scene: Ad,
@@ -15764,50 +15775,117 @@ vd || Fd(), window.__fx = {
 function Id() {
 	Pd.render();
 }
-var Ld = new W(4.4226, 5.5026, 7.2804), Rd = new W(3.3696, 3.915, -.5315), zd = 12, Bd = .04, Vd = .02, Hd = zd * Bd, Ud = zd * Vd, Wd = .05, Gd = 9, Kd = 22;
-jd.position.copy(Ld), jd.lookAt(Rd);
-var qd = jd.quaternion.clone();
-qd.set(-.17034, .256497, .045976, .950305).normalize(), jd.quaternion.copy(qd);
-var Jd = new W(1, 0, 0).applyQuaternion(qd);
-Jd.y = 0, Jd.normalize();
-var Yd = new W(0, 1, 0).applyQuaternion(qd).normalize(), Xd = Rd.clone().sub(Ld).normalize(), Zd = Ld.distanceTo(Rd), Qd = !0, $d = 1.04;
-function ef() {
-	if (ef.disabled || !Q) return !1;
-	let e = new W().subVectors(Ld, Rd).normalize(), t = new rn().setFromObject(Q);
-	if (t.isEmpty()) return !1;
-	let n = t.getBoundingSphere(new kn()), r = V.degToRad(jd.fov) / 2, i = Math.atan(Math.tan(r) * Math.max(jd.aspect, .001)), a = n.radius * $d / Math.sin(Math.min(r, i));
-	return Ld.copy(Rd).addScaledVector(e, a), Zd = Ld.distanceTo(Rd), af = Zd, of = Zd, jd.position.copy(Ld), jd.quaternion.copy(qd), console.log("[room] fit: radius " + n.radius.toFixed(2) + " -> dist " + Zd.toFixed(2) + " (aspect " + jd.aspect.toFixed(2) + ")"), !0;
-}
-window.addEventListener("resize", () => {
-	ef();
-}), Md.domElement.style.touchAction = "pan-y", Md.domElement.addEventListener("wheel", uf, { passive: !1 });
-var tf = {
-	x: 0,
-	y: 0
-}, nf = {
-	x: 0,
-	y: 0
-}, rf = new W(), af = Zd, of = Zd, sf = !1;
+// Each view has an eye, a focus and a vertical field of view. Interpolating
+// the two points together avoids the snap of a plain change of lookAt().
+const roomMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const roomViews = {
+	wide: { label: '全景', eye: [4.72, 5.94, 9.42], focus: [-.04, 2.32, 0], fov: 39 },
+	bed: { label: '窗边', eye: [1.12, 3.35, 5.1], focus: [-2.7, 1.93, .86], fov: 39 },
+	desk: { label: '书桌', eye: [3.55, 3.33, 1.98], focus: [1.88, 2.13, -2.42], fov: 42 },
+	vinyl: { label: '唱机', eye: [2.84, 2.94, 2.57], focus: [4.42, 1.48, .05], fov: 37 }
+};
+const tf = new H(), nf = new H(), Wd = .08;
+const roomCamera = (() => {
+	const eye = new W(), focus = new W(), fromEye = new W(), fromFocus = new W();
+	const goalEye = new W(), goalFocus = new W(), offset = new W();
+	const section = document.getElementById('roomSection');
+	const buttons = new Map();
+	let current = '', started = null, goalFov, initialFov, lastPortrait;
+	const dock = document.createElement('div');
+	dock.className = 'room-views';
+	dock.setAttribute('role', 'group');
+	dock.setAttribute('aria-label', '切换房间视角');
+	const icons = {
+		wide: 'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M7 12l5-4 5 4v4H7z',
+		bed: 'M3 3h18v17H3zM12 3v17M3 11h18M1 21h22',
+		desk: 'M3 4h18v13H3zM9 21h6m-3-4v4M7 9l2 2-2 2m5 0h4',
+		vinyl: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0zM14.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0zM5.6 11A6.6 6.6 0 0 1 11 5.6m7.4 7.4a6.6 6.6 0 0 1-5.4 5.4'
+	};
+	for (const [key, view] of Object.entries(roomViews)) {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.dataset.view = key;
+		button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[key] + '"/></svg>' + view.label;
+		button.addEventListener('click', () => select(key));
+		dock.appendChild(button);
+		buttons.set(key, button);
+	}
+	section?.appendChild(dock);
+	function select(key, snap = false) {
+		if (!Object.hasOwn(roomViews, key)) return false;
+		const view = roomViews[key], narrow = jd.aspect < 1;
+		fromEye.copy(eye);
+		fromFocus.copy(focus);
+		initialFov = jd.fov;
+		goalEye.fromArray(view.eye);
+		goalFocus.fromArray(view.focus);
+		goalFov = view.fov;
+		if (narrow) {
+			if (key === 'wide') {
+				// Frame the four destinations horizontally on tall screens.
+				goalEye.set(6.9, 9.1, 12.9);
+				goalFocus.set(.26, 2.1, -.14);
+				goalFov = V.clamp(2 * Math.atan(.35 / jd.aspect) * 180 / Math.PI, 46, 92);
+			} else if (key === 'bed') {
+				goalEye.set(1.72, 3.3, 6.12);
+				goalFocus.set(-2.62, 1.9, 1.2);
+				goalFov = 54;
+			} else if (key === 'desk') {
+				goalEye.set(3.2, 3.2, 2.47);
+				goalFov = 61;
+			} else goalFov = 56;
+		} else if (key === 'wide') {
+			goalFov = V.clamp(39 * 1.55 / jd.aspect, 38, 54);
+		}
+		started = snap || roomMotion.matches ? null : performance.now();
+		for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === key));
+		current = key;
+		cf();
+		scheduleRoomFrame();
+		return true;
+	}
+	function resize() {
+		const portrait = jd.aspect < 1;
+		select(!current || portrait !== lastPortrait ? (portrait ? 'bed' : 'wide') : current, true);
+		lastPortrait = portrait;
+		tick(0);
+	}
+	function tick(dt) {
+		const progress = started === null || roomMotion.matches ? 1 : Math.min(1, (performance.now() - started) / 1040);
+		const amount = progress * progress * (3 - 2 * progress);
+		if (progress >= 1) started = null;
+		eye.lerpVectors(fromEye, goalEye, amount);
+		focus.lerpVectors(fromFocus, goalFocus, amount);
+		// A gentle arc gives the lens extra clearance above the desk chair.
+		jd.position.copy(eye);
+		jd.position.y += (1 - Math.abs(progress * 2 - 1) ** 2) * .32;
+		jd.lookAt(focus);
+		const fov = V.lerp(initialFov, goalFov, amount);
+		if (jd.fov !== fov) { jd.fov = fov; jd.updateProjectionMatrix(); }
+		if (roomMotion.matches) nf.set(0, 0);
+		else nf.lerp(tf, 1 - Math.exp(-5 * dt));
+		const strength = current === 'wide' ? .31 : .105;
+		offset.set(nf.x * strength, nf.y * strength * .55, 0).applyQuaternion(jd.quaternion);
+		jd.position.add(offset);
+		jd.updateMatrixWorld();
+	}
+	return { select, resize, tick, current: () => current, moving: () => started !== null };
+})();
 function cf() {
-	tf.x = 0, tf.y = 0, gp = !1;
+	tf.set(0, 0);
+	gp = false;
 }
-function lf(e, t) {
-	let n = Md.domElement.getBoundingClientRect();
-	n.width <= 0 || n.height <= 0 || (e >= n.left && e <= n.right && t >= n.top && t <= n.bottom ? (gp = !0, tf.x = V.clamp((e - n.left) / n.width * 2 - 1, -1, 1), tf.y = V.clamp(1 - (t - n.top) / n.height * 2, -1, 1)) : cf());
-}
-function uf(e) {}
-function df(e) {
-	af = Zd, of = Zd, wd.open && cf();
-	let t = 1 - Math.exp(-6.5 * Math.max(0, e));
-	nf.x += (tf.x - nf.x) * t, nf.y += (tf.y - nf.y) * t, af += (of - af) * t;
-	let n = V.clamp(af, Gd, Kd);
-	rf.copy(Jd).multiplyScalar(nf.x * Hd).addScaledVector(Yd, nf.y * Ud), jd.position.copy(Ld).add(rf).addScaledVector(Xd, Zd - n), jd.quaternion.copy(qd);
+function lf(x, y) {
+	const rect = Md.domElement.getBoundingClientRect();
+	if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom || !rect.width || !rect.height) return cf();
+	gp = true;
+	tf.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
 }
 var ff = new da("#fff4df", "#928179", 1.35);
 Ad.add(ff);
 var pf = new Aa("#fff0d5", 1.9);
-pf.shadow.radius = 3, pf.position.set(-13, 7.5, 4.5), pf.target.position.set(1.5, .2, -.5), pf.target.updateMatrixWorld(), pf.castShadow = !0, pf.shadow.mapSize.set(2048, 2048), pf.shadow.camera.left = -15, pf.shadow.camera.right = 15, pf.shadow.camera.top = 15, pf.shadow.camera.bottom = -15, pf.shadow.bias = -2e-4, pf.shadow.normalBias = .022, Ad.add(pf), Ad.add(pf.target);
-var Z = Object.fromEntries(Object.keys(Ol).map((e) => [e, Pl(e, { onLoad: () => Id() })])), Q = new Nt();
+pf.shadow.radius = 3, pf.position.set(-13, 7.5, 4.5), pf.target.position.set(1.5, .2, -.5), pf.target.updateMatrixWorld(), pf.castShadow = !0, pf.shadow.mapSize.setScalar(compactRoom ? 1024 : 2048), pf.shadow.camera.left = -15, pf.shadow.camera.right = 15, pf.shadow.camera.top = 15, pf.shadow.camera.bottom = -15, pf.shadow.bias = -2e-4, pf.shadow.normalBias = .022, Ad.add(pf), Ad.add(pf.target);
+var Z = Object.fromEntries(Object.keys(Ol).map((e) => [e, Pl(e, { onLoad: scheduleRoomFrame })])), Q = new Nt();
 Ad.add(Q);
 var mf = [], hf = [];
 function $(e, t, n, r, i, a = {}) {
@@ -16143,7 +16221,7 @@ var yf = Il({
 	top: "black",
 	bottom: "black",
 	front: "screenOff"
-}, { onLoad: () => Id() }), bf = yf[4], xf = jl("screen_on");
+}, { onLoad: scheduleRoomFrame }), bf = yf[4], xf = jl("screen_on", scheduleRoomFrame);
 Ll(bf, xf), bf.emissiveMap = xf, bf.emissive = new J(16777215), bf.emissiveIntensity = 0, $(Q, "monitor-body", [
 	1.25,
 	.82,
@@ -16375,23 +16453,7 @@ $(Q, "record-player-base", [
 	4.45,
 	1.52,
 	.1
-], Z.jukeboxSide), $(Q, "record-disc", [
-	.62,
-	.045,
-	.62
-], [
-	4.42,
-	1.63,
-	.09
-], Z.black), $(Q, "record-label", [
-	.2,
-	.055,
-	.2
-], [
-	4.42,
-	1.66,
-	.09
-], Z.yellow), $(Q, "record-player-lid", [
+], Z.jukeboxSide), $(Q, "record-player-lid", [
 	1.02,
 	.045,
 	.05
@@ -16427,52 +16489,51 @@ $(Q, "record-player-base", [
 	-.7,
 	3.05,
 	-3.59
-], Z.cream, { castShadow: !1 }), $(Q, "poster-sun", [
-	.36,
-	.36,
-	.03
-], [
-	-.72,
-	3.34,
-	-3.545
-], Z.yellow, { castShadow: !1 }), $(Q, "poster-hill-left", [
-	.42,
-	.3,
-	.03
-], [
-	-1.02,
-	2.84,
-	-3.545
-], Z.green, {
-	castShadow: !1,
-	rotation: [
-		0,
-		0,
-		-.3
-	]
-}), $(Q, "poster-hill-right", [
-	.5,
-	.44,
-	.03
-], [
-	-.44,
-	2.84,
-	-3.545
-], Z.blue, {
-	castShadow: !1,
-	rotation: [
-		0,
-		0,
-		.3
-	]
-});
-var Cf = Pl("glass", { uv: "fit" }), wf = Ml("sky_day"), Tf = Ml("sky_night"), Ef = new Qn({
+], Z.cream, { castShadow: !1 });
+var Cf = Pl("glass", { uv: "fit", onLoad: scheduleRoomFrame }), wf = Ml("sky_day", scheduleRoomFrame), Tf = Ml("sky_night", scheduleRoomFrame), Ef = new Qn({
 	map: wf,
 	fog: !1
 });
-Ef.onBeforeCompile = (e) => {
-	e.uniforms.skyNightMap = { value: Tf }, e.uniforms.skyMix = { value: 0 }, e.fragmentShader = e.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D skyNightMap;\nuniform float skyMix;").replace("#include <map_fragment>", "diffuseColor *= mix( texture2D( map, vMapUv ), texture2D( skyNightMap, vMapUv ), skyMix );"), Ef.userData.shader = e;
-}, Ef.customProgramCacheKey = () => "sky-crossfade", $(Q, "window-frame-top", [
+// Two rows of distant rooftops and a short meteor trail share the window
+// material. Match the existing 64px sky without extra textures or draw calls.
+Ef.onBeforeCompile = shader => {
+	shader.uniforms.skyNightMap = { value: Tf };
+	shader.uniforms.skyMix = { value: Hf };
+	shader.uniforms.skyTime = { value: 0 };
+	shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
+		#include <common>
+		uniform sampler2D skyNightMap;
+		uniform float skyMix;
+		uniform float skyTime;
+		float skyHash(vec2 cell) { return fract(sin(dot(cell, vec2(43.15, 27.79))) * 317.37); }
+	`).replace("#include <map_fragment>", `
+		vec2 px = floor(vMapUv * 96.0);
+		vec3 skyColor = mix(texture2D(map, vMapUv).rgb, texture2D(skyNightMap, vMapUv).rgb, skyMix);
+		skyColor += vec3(.15,.05,.08) * skyMix * (1.0 - smoothstep(10.,44.,px.y));
+		float dx = mod(skyTime + 12., 17.) * 68. - px.x;
+		float dy = abs(px.y - 89. + floor(px.x * .39));
+		float trail = step(0.,dx) * (1. - smoothstep(0.,22.,dx)) * (1. - smoothstep(0.,1.5,dy));
+		skyColor += vec3(.72,.87,1.) * skyMix * trail;
+		for (int i = 0; i < 2; i++) {
+			float layer = float(i), span = 7. + layer * 3.;
+			float block = floor((px.x + layer * 4.) / span);
+			float roof = 14. + floor(15. * skyHash(vec2(block,layer))) - layer * 9.;
+			if (px.y >= roof) continue;
+			vec3 facade = mix(vec3(.33,.46,.71), vec3(.053,.043,.135), skyMix);
+			skyColor = facade * (1. - .54 * layer) * (.76 + .32 * skyHash(vec2(block,5.)));
+			vec2 grid = vec2(mod(px.x + layer * 4., span), roof - px.y);
+			if (grid.x < 1. || grid.x >= span - 1. || grid.y < 2.) continue;
+			float lit = skyHash(vec2(block * 8. + floor(grid.x / 3.), floor(grid.y / 4.)));
+			if (mod(grid.x,3.) == 1. && mod(grid.y,4.) < 2. && lit > .54) {
+				skyColor = mix(vec3(.53,.76,.94), vec3(1.4,.64,.25) * (.7 + .3 * sin(skyTime + 12. * lit)), skyMix);
+			}
+		}
+		diffuseColor *= vec4(skyColor, 1.);
+	`);
+	Ef.userData.shader = shader;
+};
+Ef.customProgramCacheKey = () => "sky-rooftops";
+$(Q, "window-frame-top", [
 	.14,
 	.16,
 	1.98
@@ -16571,15 +16632,15 @@ var Af = Il({
 	side: "lanternBodySide",
 	top: "lanternBodyEnd",
 	bottom: "lanternBodyEnd"
-}, { onLoad: () => Id() }), jf = Il({
+}, { onLoad: scheduleRoomFrame }), jf = Il({
 	side: "lanternCapSide",
 	top: "lanternCapTop",
 	bottom: "lanternBodyEnd"
-}, { onLoad: () => Id() }), Mf = Il({
+}, { onLoad: scheduleRoomFrame }), Mf = Il({
 	side: "lanternBase",
 	top: "lanternBodyEnd",
 	bottom: "lanternBodyEnd"
-}, { onLoad: () => Id() }), Nf = Af[0];
+}, { onLoad: scheduleRoomFrame }), Nf = Af[0];
 Nf.emissiveMap = Nf.map, Nf.emissive = new J(16777215), Nf.emissiveIntensity = 0, $(Q, "lantern-chain", [
 	.07,
 	2.4,
@@ -16614,7 +16675,7 @@ Nf.emissiveMap = Nf.map, Nf.emissive = new J(16777215), Nf.emissiveIntensity = 0
 	0
 ], Mf, { castShadow: !1 });
 var Pf = new Da("#ffbe78", 0, 22, 2);
-Pf.position.set(0, 5.42, 0), Pf.castShadow = !0, Pf.shadow.mapSize.set(1024, 1024), Pf.shadow.bias = -.0015, Pf.shadow.normalBias = .05, Ad.add(Pf);
+Pf.position.set(0, 5.42, 0), Pf.castShadow = !0, Pf.shadow.mapSize.setScalar(compactRoom ? 512 : 1024), Pf.shadow.bias = -.0015, Pf.shadow.normalBias = .05, Ad.add(Pf);
 var Ff = new Aa("#ffd8e8", .28);
 Ff.position.set(4, 6, 7), Ff.target.position.set(0, 2.2, 0), Ad.add(Ff, Ff.target);
 var If = new Da("#8fb9ff", 0, 8.5, 2);
@@ -16628,36 +16689,36 @@ var zf = {
 	fog: new J("#eadbd3"),
 	hemiSky: new J("#fff4df"),
 	hemiGround: new J("#928179"),
-	hemi: 1.15,
+	hemi: 2.45,
 	sunColor: new J("#fff0d5"),
 	sun: 2.3,
 	lamp: 0,
 	lantern: 0,
 	sky: new J("#ffffff"),
-	exposure: 1.15,
-	fill: .18,
+	exposure: 1.28,
+	fill: .64,
 	moon: 0,
 	monitor: .35
 }, Bf = {
 	background: new J("#24253a"),
 	fog: new J("#24253a"),
-	hemiSky: new J("#6679b2"),
-	hemiGround: new J("#302c46"),
-	hemi: 1.7,
+	hemiSky: new J("#8293e4"),
+	hemiGround: new J("#583f79"),
+	hemi: 1.26,
 	sunColor: new J("#9db4e8"),
 	sun: .16,
-	lamp: 1.2,
-	lantern: 26,
+	lamp: 2.25,
+	lantern: 24,
 	sky: new J("#d6daf0"),
-	exposure: .86,
-	fill: .26,
-	moon: 1.6,
+	exposure: .97,
+	fill: .32,
+	moon: 3,
 	monitor: .6
-}, Vf = 1, Hf = 0;
+}, Vf = 1, Hf = 1;
 function Uf(e) {
 	Ad.background.copy(zf.background).lerp(Bf.background, e), Ad.fog.color.copy(zf.fog).lerp(Bf.fog, e), ff.color.copy(zf.hemiSky).lerp(Bf.hemiSky, e), ff.groundColor.copy(zf.hemiGround).lerp(Bf.hemiGround, e), ff.intensity = zf.hemi + (Bf.hemi - zf.hemi) * e, pf.color.copy(zf.sunColor).lerp(Bf.sunColor, e), pf.intensity = zf.sun + (Bf.sun - zf.sun) * e, Of.intensity = zf.lamp + (Bf.lamp - zf.lamp) * e, Pf.intensity = zf.lantern + (Bf.lantern - zf.lantern) * e, Ff.intensity = zf.fill + (Bf.fill - zf.fill) * e, If.intensity = zf.moon + (Bf.moon - zf.moon) * e, Lf.intensity = zf.monitor + (Bf.monitor - zf.monitor) * e, Rf.intensity = e * 4.2, Z.lampShade.emissive.setRGB(1, .84, .6).multiplyScalar(e * .35);
 	let t = Ef.userData.shader;
-	t && (t.uniforms.skyMix.value = e), Ef.color.copy(zf.sky).lerp(Bf.sky, e), Md.toneMappingExposure = zf.exposure + (Bf.exposure - zf.exposure) * e, Nf.emissiveIntensity = e * .7, kf.position.x = -5.65125 - e * .02, kf.position.z = -2.5;
+	t && (t.uniforms.skyMix.value = e), Ef.color.copy(zf.sky).lerp(Bf.sky, e), Md.toneMappingExposure = zf.exposure + (Bf.exposure - zf.exposure) * e, Nf.emissiveIntensity = e * .7;
 }
 function Wf() {
 	let e = Vf < .5;
@@ -17319,15 +17380,7 @@ for (let [e, t] of [
 	.03,
 	t
 ], Z.darkWood);
-$(Q, "record-platter", [
-	.72,
-	.03,
-	.72
-], [
-	4.42,
-	1.605,
-	.09
-], Z.machine), $(Q, "record-spindle", [
+$(Q, "record-spindle", [
 	.05,
 	.07,
 	.05
@@ -17874,7 +17927,7 @@ function $f(e, t, n) {
 	return a.name = "window-stars", Q.add(a), a;
 }
 var ep = $f(26, "#cfe4ff", .032), tp = $f(10, "#ffd8ea", .045), np = new Nt();
-np.name = "plush-cat", np.position.set(-3.92, 1.18, 2.02), np.rotation.y = .28, np.scale.setScalar(.82), Q.add(np), $(np, "plush-cat-body", [
+np.name = "plush-cat", np.position.set(-3.65, 1.18, 1.81), np.rotation.y = .61, np.scale.setScalar(.82), Q.add(np), $(np, "plush-cat-body", [
 	.58,
 	.42,
 	.42
@@ -17967,6 +18020,471 @@ np.name = "plush-cat", np.position.set(-3.92, 1.18, 2.02), np.rotation.y = .28, 
 	.05,
 	.14
 ], Z.pink, { castShadow: !1 });
+// Hand-built room details. All dimensions below use the room's block units.
+function furnishAtelier() {
+	const find = name => Q.getObjectByName(name);
+	const piece = (name, size, center, material, tilt = 0) =>
+		$(Q, 'atelier-' + name, size, center, material, { castShadow: false, rotation: [0, 0, tilt] });
+	const wool = color => {
+		const mat = Z.cream.clone();
+		mat.color.set(color);
+		return mat;
+	};
+	const ivory = wool('#fff3dc'), blush = wool('#f69b99'), navy = wool('#4a507b');
+	const plum = wool('#9e536f'), honey = wool('#ffc26b'), moss = wool('#71b497');
+	const lilac = wool('#a7a5e1'), teal = wool('#54959b');
+	const gold = new wi({ color: '#ffd08b', metalness: .28, roughness: .45 });
+	const fire = new wi({ color: '#ffeeb9', emissive: '#ffba5b', emissiveIntensity: 1.8 });
+	const ice = new wi({ color: '#c1fbff', emissive: '#7ce2ff', emissiveIntensity: .85 });
+	piece('pendant-cord', [.024, 2.4, .024], [0, 7.05, 0], Z.darkWood);
+	piece('pendant-mount', [.22, .095, .22], [0, 8.19, 0], gold);
+	piece('pendant-ring', [.12, .08, .12], [0, 5.87, 0], gold);
+
+	// Contrast in the original stone and wool is very high under a point light.
+	// Keep the texture and bring the wall closer to warm plaster.
+	for (const [mat, tint] of [[Z.wall, '#ffede0'], [Z.floor, '#ffe0c6'], [Z.floorAlt, '#ffe5d9']]) {
+		mat.color.set(tint);
+		mat.emissive.set(tint);
+		mat.emissiveIntensity = .032;
+	}
+	const patterns = [
+		[/^back-wall-pink/, wool('#d99886')], [/^bed-pillow-.*(?:top|[ab])$/, ivory],
+		[/^bed-blanket(?:$|-drape)/, lilac], [/^bed-blanket/, navy],
+		[/^rug(?:$|-center)/, blush], [/^rug-(border|fringe)|^chair-back$|^floor-slipper/, plum],
+		[/^chair-back-slat|^chair-cushion|^chair-seat|^curtain-fold-[02]/, blush],
+		[/^chair-back-post|^chair-post-cover/, Z.darkWood]
+	];
+	for (const part of Q.children) {
+		const match = patterns.find(([test]) => test.test(part.name));
+		if (match) part.material = match[1];
+	}
+
+	// A recessed switch with a warm pilot light, linked to the lantern.
+	kf.material = Z.darkWood;
+	kf.scale.set(.42, 1.34, .85);
+	kf.position.x = -5.71;
+	const switchPlate = piece('switch-plate', [.03, .28, .26], [-5.66, 1.9, -2.5], ivory);
+	const rocker = piece('switch-rocker', [.046, .174, .134], [-5.627, 1.9, -2.5], gold);
+	const pilot = piece('switch-pilot', [.008, .032, .06], [-5.601, 1.948, -2.5], fire);
+	for (const part of [switchPlate, rocker, pilot]) {
+		part.userData.action = 'toggleNight';
+		mf.push(part);
+	}
+	// Make the plush respond in world space, including during a camera change.
+	for (const side of [-1, 1]) {
+		$(np, 'cat-cheek', [.07, .03, .012], [side * .157, .527, .225], blush, { castShadow: false });
+		$(np, 'cat-ear', [.068, .09, .12], [side * .14, .772, .022], ivory, { castShadow: false });
+	}
+	$(np, 'cat-collar', [.46, .06, .44], [0, .37, .01], teal);
+	$(np, 'cat-bell', [.074, .075, .08], [0, .344, .236], gold);
+	const heart = new Nt();
+	const pinkLight = new wi({ color: '#fa4072', emissive: '#ff235f', emissiveIntensity: .85 });
+	for (const [y, w] of [[0, .08], [.08, .24], [.16, .4], [.24, .4]]) {
+		$(heart, 'cat-heart', [w, .08, .065], [0, y, 0], pinkLight, { castShadow: false });
+	}
+	for (const side of [-1, 1]) $(heart, 'cat-heart', [.16, .08, .065], [side * .12, .32, 0], pinkLight, { castShadow: false });
+	heart.visible = false;
+	Ad.add(heart);
+	// The patterned throw, upholstered chair and wall art share one stitch grid.
+	function stitch(name, rows, palette, step, x, y, z, flat = false) {
+		rows.forEach((row, j) => {
+			for (let i = 0; i < row.length;) {
+				let end = i + 1;
+				while (row[end] === row[i]) end++;
+				const ink = palette[row[i]];
+				if (ink) {
+					const dx = (i + end - row.length) * step / 2, dy = (j - (rows.length - 1) / 2) * step;
+					const width = (end - i) * step;
+					piece(name, flat ? [width, .014, step] : [width, step, .02],
+						flat ? [x + dx, y, z + dy] : [x + dx, y - dy, z], ink);
+				}
+				i = end;
+			}
+		});
+	}
+	const star = ['..x..', '..x..', 'xxxxx', '..x..', '..x..'];
+	stitch('heart', ['.xx.xx.', 'xoxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'],
+		{ x: ivory, o: blush }, .065, 2, 1.45, -.167);
+	stitch('moon-quilt', ['...xxx.', '..xx...', '.xxx...', '.xxx...', '.xxxx.x', '..xxxx.', '...xx..'],
+		{ x: ivory }, .083, -3.15, 1.176, 1.72, true);
+	for (const [x, z, size] of [[-2.61, 1.32, .046], [-2.47, 2.1, .058], [-3.91, 1.33, .039]])
+		stitch('star-quilt', star, { x: honey }, size, x, 1.176, z, true);
+	for (let i = 0; i < 15; i++) piece('quilt-trim', [.085, .012, .045], [-4.27 + i * .165, 1.176, 2.39], ivory);
+
+	// A walnut floating shelf. The creeping vine consists of separate angled leaves.
+	piece('shelf', [1.78, .1, .49], [-2.46, 2.53, -3.35], Z.wood);
+	for (const x of [-3.13, -1.78]) piece('shelf-brace', [.095, .22, .28], [x, 2.4, -3.5], gold);
+	function plant(x, y, z, trail) {
+		piece('ceramic', [.31, .27, .3], [x, y + .135, z], teal);
+		piece('ceramic-lip', [.35, .066, .34], [x, y + .265, z], ivory);
+		for (let i = -2; i <= 2; i++)
+			piece('leaf', [.095, .25 + .08 * (2 - Math.abs(i)), .13], [x + i * .09, y + .38, z + .055 * (i % 2)], i % 2 ? moss : teal, -i * .54);
+		if (!trail) return;
+		for (let i = 0; i < 11; i++) {
+			const side = i % 2 ? 1 : -1;
+			piece('ivy', [.14, .17, .075], [x + side * .077 + .05 * Math.sin(i), y + .28 - i * .102, z + .26], i % 3 ? moss : teal, side * .69);
+		}
+	}
+	plant(-3.04, 2.58, -3.28, true);
+	for (const [i, mat] of [plum, ivory, honey, navy, blush].entries()) {
+		const h = [.54, .48, .51, .44, .49][i], x = -2.57 + i * .143;
+		piece('book', [.134, h, .26], [x, 2.58 + h / 2, -3.32], mat);
+		piece('gilt', [.125, .028, .018], [x, 2.69, -3.187], gold);
+	}
+	piece('book', [.13, .5, .26], [-1.77, 2.83, -3.32], teal, .36);
+	// A little constellation mobile suspended from the shelf.
+	for (const [x, drop] of [[-2.6, .34], [-2.29, .55], [-1.98, .26]]) {
+		piece('thread', [.012, drop, .014], [x, 2.48 - drop / 2, -3.16], gold);
+		piece('pendant', [.128, .128, .055], [x, 2.46 - drop, -3.16], fire, Math.PI / 4);
+	}
+	// Pixel landscape with raised foreground ridges and a sunset reflected in water.
+	stitch('print', [
+		'aaaaaaabaaaaa', 'aabaaaaaaaaaa', 'aaaaaoooaaaba', 'aaacoooooaaaa', 'ccccooooocccc',
+		'cccccooocccdc', 'ccdcccccscddd', 'cdddcccsssddd', 'ddddddsssssdd', 'dddddsssssssd',
+		'ggddsssssssss', 'ggggggbbggggg', 'gggggbbbggggg', 'ggggggbgggggg'
+	], { a: navy, b: ivory, o: honey, c: blush, d: plum, s: teal, g: navy }, .085, -.7, 3.05, -3.55);
+
+	// Jointed desk light, with a glowing diffuser under the enamel shade.
+	piece('lamp-base', [.39, .065, .32], [.6, 1.697, -2.16], teal);
+	piece('lamp-link', [.05, .6, .06], [.5, 2.01, -2.16], gold, .36);
+	piece('lamp-link', [.06, .54, .06], [.64, 2.4, -2.16], gold, -1.12);
+	for (const [x,y] of [[.4, 2.29], [.88, 2.52]]) piece('hinge', [.1, .1, .11], [x, y, -2.16], teal);
+	piece('lamp-cap', [.2, .13, .23], [.9, 2.44, -2.16], teal, .25);
+	piece('lamp-shade', [.36, .14, .36], [.93, 2.35, -2.16], teal, .25);
+	piece('lamp-glass', [.31, .038, .31], [.95, 2.268, -2.16], fire, .25);
+	const lamp = new Da('#ffb463', 1, 2.6, 2);
+	lamp.position.set(.98, 2.15, -2.16);
+	Ad.add(lamp);
+	// Second shelf with a trailing plant and little illuminated cottage.
+	piece('high-shelf', [1.73, .08, .42], [1.34, 3.39, -3.43], Z.woodLight);
+	plant(.85, 3.43, -3.42, true);
+	piece('house', [.36, .33, .31], [1.66, 3.595, -3.41], ivory);
+	for (const side of [-1, 1]) {
+		piece('house-roof', [.35, .08, .42], [1.66 + side * .126, 3.85, -3.41], plum, -side * .66);
+		piece('house-window', [.075, .12, .02], [1.66 + side * .08, 3.6, -3.249], fire);
+	}
+	for (const x of [2.4, 2.8]) piece('clock-marker', [.035, .035, .02], [x, 3.5, -3.626], gold);
+	const hour = find('clock-hand-hour'), minute = find('clock-hand-minute');
+	minute.geometry.rotateZ(Math.PI / 2);
+	let shownMinute = -1;
+	function setTime() {
+		const now = Math.floor(Date.now() / 60000);
+		if (now === shownMinute) return;
+		shownMinute = now;
+		const clock = new Date(), m = clock.getMinutes();
+		for (const [hand, angle, length] of [[hour, (clock.getHours() + m / 60) * Math.PI / 6, .052], [minute, m * Math.PI / 30, .084]]) {
+			hand.rotation.z = -angle;
+			hand.position.set(2.6 + length * Math.sin(angle), 3.5 + length * Math.cos(angle), hand === hour ? -3.626 : -3.602);
+		}
+	}
+
+	// Build the platter and vinyl as rings. A pair of contrasting inlays lets
+	// the label show motion even in a distant view.
+	function turntable(name, center, profile, sectors = 48) {
+		const positions = [], colors = [], indices = [];
+		for (const [radius, height, paint] of profile) {
+			const color = new J(paint);
+			for (let i = 0; i < sectors; i++) {
+				const theta = i * 2 * Math.PI / sectors;
+				positions.push(Math.cos(theta) * radius, height, Math.sin(theta) * radius);
+				const glint = i % 24 < 3 ? 1.65 : 1;
+				colors.push(color.r * glint, color.g * glint, color.b * glint);
+			}
+		}
+		for (let ring = 1; ring < profile.length; ring++) {
+			for (let i = 0; i < sectors; i++) {
+				const a = (ring - 1) * sectors + i, b = (ring - 1) * sectors + (i + 1) % sectors;
+				indices.push(a, a + sectors, b, b, a + sectors, b + sectors);
+			}
+		}
+		const geo = new Ln();
+		geo.setAttribute('position', new Tn(positions, 3));
+		geo.setAttribute('color', new Tn(colors, 3));
+		geo.setIndex(indices);
+		geo.computeVertexNormals();
+		const mesh = new ur(geo, new wi({ vertexColors: true, roughness: .55 }));
+		mesh.name = name;
+		mesh.position.set(...center);
+		Q.add(mesh);
+		return mesh;
+	}
+	// Hinged acrylic cover and brass edging. The base follows the back of the deck.
+	const cover = new wi({ color: '#96d8ed', metalness: .12, roughness: .25, transparent: true, opacity: .19, depthWrite: false });
+	const lid = find('record-player-lid');
+	lid.position.set(4.45, 2.24, -.47);
+	lid.material = gold;
+	$(Q, 'acrylic-lid', [.98, .66, .025], [4.45, 1.92, -.405], cover, { rotation: [-.2, 0, 0], castShadow: false });
+	for (const side of [-1, 1]) {
+		$(Q, 'atelier-lid-edge', [.025, .66, .025], [4.45 + side * .49, 1.92, -.405], gold, { rotation: [-.2, 0, 0], castShadow: false });
+		piece('hinge', [.13, .075, .07], [4.45 + side * .43, 1.6, -.34], gold);
+		piece('deck-foot', [.09, .047, .07], [4.45 + side * .42, 1.48, .54], gold);
+	}
+	piece('power-light', [.058, .022, .014], [4.05, 1.56, .545], ice);
+	turntable('record-platter', [4.42, 1.6, .09], [[.36, 0, '#603b37'], [.36, .026, '#efbb72'], [.001, .026, '#84644d']]);
+	const grooves = [[.325, 0, '#111022'], [.325, .019, '#231e32']];
+	for (let i = 0; i < 18; i++) grooves.push([.31 - i * .011, .02, i % 2 ? '#443858' : '#15162b']);
+	grooves.push([.11, .02, '#141025'], [.108, .02, '#ffc577'], [.09, .02, '#f76688'], [.01, .02, '#b54266']);
+	const disc = turntable('record-disc', [4.42, 1.627, .09], grooves);
+	find('record-spindle').position.y = 1.667;
+	piece('tonearm', [.16, .038, .048], [4.69, 1.682, .22], gold);
+	piece('stylus', [.066, .04, .064], [4.62, 1.669, .22], blush);
+	for (let i = 0; i < 8; i++) {
+		piece('sleeve', [.09, .58, .62], [3.96 + i * .107, .85, .06], [navy, teal, blush, plum, ivory, honey][i % 6]);
+		piece('spine', [.066, .05, .014], [3.96 + i * .107, 1.05, .376], ivory);
+	}
+	// One tiny pixel-art texture for the monitor. It brightens to the original
+	// interactive desktop on hover and stays legible without a pointer.
+	const screen = document.createElement('canvas');
+	screen.width = 64;
+	screen.height = 40;
+	const ctx = screen.getContext('2d');
+	const sky = ctx.createLinearGradient(0, 0, 0, 40);
+	sky.addColorStop(0, '#393e8a');
+	sky.addColorStop(.58, '#ea89cd');
+	sky.addColorStop(.72, '#ffbc93');
+	sky.addColorStop(1, '#8192ff');
+	ctx.fillStyle = sky;
+	ctx.fillRect(0, 0, 64, 40);
+	ctx.fillStyle = '#fff6d2';
+	for (let i = 0; i < 22; i++) ctx.fillRect((i * 29) % 64, (i * i * 7 + 2) % 21, 1, 1);
+	for (let i = -5; i <= 5; i++) {
+		const radius = Math.round(Math.sqrt(28 - i * i));
+		ctx.fillRect(40 - radius, 17 + i, radius * 2 + 1, 1);
+	}
+	for (let x = 0; x < 64; x++) {
+		ctx.fillStyle = '#684789';
+		ctx.fillRect(x, Math.round(26 + Math.sin(x * .25) * 2 + Math.sin(x * .12) * 3), 1, 20);
+		ctx.fillStyle = '#27264f';
+		ctx.fillRect(x, Math.round(32 + Math.sin(x * .19) * 3 - Math.cos(x * .09) * 4), 1, 20);
+	}
+	bf.map = Al(new et(screen));
+	bf.map.needsUpdate = true;
+	bf.emissiveMap = bf.map;
+
+	// Move the neck behind the panel, seat the foot on the desktop and add a bezel.
+	find('monitor-neck').position.set(2.05, 1.86, -2.7);
+	find('monitor-stand').position.set(2.05, 1.82, -2.65);
+	find('monitor-foot').position.set(2.05, 1.7, -2.56);
+	find('monitor-foot-plate').position.set(2.05, 1.672, -2.56);
+	for (const sign of [-1, 1]) {
+		piece('bezel', [1.296, .034, .14], [2.05, 2.12 + sign * .414, -2.62], Z.black);
+		piece('bezel', [.027, .814, .14], [2.05 + sign * .634, 2.12, -2.62], Z.black);
+	}
+	piece('status-led', [.044, .014, .01], [2.59, 1.704, -2.545], ice);
+	piece('coffee', [.127, .008, .127], [3.35, 1.84, -2.05], Z.darkWood);
+	piece('mug-print', [.064, .055, .012], [3.35, 1.75, -1.972], blush);
+	// A single additive layer of feathered lantern halos, depth-tested against
+	// the room. The bulbs continue to use their existing emissive materials.
+	const lights = new Ln();
+	lights.setAttribute('position', new Tn(qf.flatMap(bulb =>
+		[bulb.position.x, bulb.position.y, bulb.position.z + .045]), 3));
+	const halos = new oi(lights, new Si({
+		uniforms: { brightness: { value: 0 }, scale: { value: 1 } },
+		vertexShader: `uniform float scale;
+			void main() {
+				vec4 pos = modelViewMatrix * vec4(position, 1.);
+				gl_Position = projectionMatrix * pos;
+				gl_PointSize = scale / max(1., -pos.z);
+			}`,
+		fragmentShader: `uniform float brightness;
+			void main() {
+				float a = max(0., 1. - length(gl_PointCoord - .5) * 2.);
+				gl_FragColor = vec4(1., .45, .13, a * a * brightness);
+			}`,
+		transparent: true, blending: 2, depthWrite: false
+	}));
+	halos.name = 'string-light-glow';
+	halos.raycast = () => {};
+	Ad.add(halos);
+	// In portrait the room sits like a miniature against open sky. A single
+	// far-depth triangle only shades pixels outside its silhouette.
+	const horizon = new Ln();
+	horizon.setAttribute('position', new Tn([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+	const backdrop = new ur(horizon, new Si({
+		uniforms: { night: { value: 1 }, aspect: { value: 1 }, clockTime: { value: 0 } },
+		vertexShader: `varying vec2 point;
+			void main() {
+				point = position.xy * .5 + .5;
+				gl_Position = vec4(position.xy, 1., 1.);
+			}`,
+		fragmentShader: `varying vec2 point;
+			uniform float night, aspect, clockTime;
+			void main() {
+				vec2 uv = vec2(point.x * aspect, point.y);
+				float glow = 1. - smoothstep(0., .55, distance(uv, vec2(.65 * aspect, .58)));
+				vec3 day = mix(vec3(.52,.74,.97), vec3(1.,.63,.52), glow);
+				vec3 dusk = mix(vec3(.024,.026,.083), vec3(.3,.112,.258), glow);
+				vec2 grid = uv * 24.;
+				float seed = fract(sin(dot(floor(grid), vec2(14.27,87.45))) * 384.2);
+				vec2 offset = .18 + .64 * fract(vec2(7.,23.) * seed);
+				float star = step(.53, seed) * (1. - smoothstep(.008, .045, length(fract(grid) - offset)));
+				float strength = (.55 + .35 * sin(clockTime + 26. * seed)) * star;
+				gl_FragColor = vec4(mix(day, dusk, night) + strength * vec3(1.,.86,.73), 1.);
+			}`,
+		depthWrite: false
+	}));
+	backdrop.name = 'portrait-sky';
+	backdrop.frustumCulled = false;
+	backdrop.raycast = () => {};
+	backdrop.renderOrder = 10;
+	Ad.add(backdrop);
+	return (time, dark, hover) => {
+		setTime();
+		backdrop.visible = jd.aspect < 1 && (roomCamera.current() === 'wide' || roomCamera.moving());
+		backdrop.material.uniforms.night.value = dark;
+		backdrop.material.uniforms.aspect.value = jd.aspect;
+		backdrop.material.uniforms.clockTime.value = time;
+		const affection = (performance.now() - lastPet) / 1450;
+		heart.visible = affection < 1;
+		np.rotation.z = 0;
+		if (heart.visible) {
+			const t = roomMotion.matches ? .5 : affection;
+			const bounce = Math.sin(Math.PI * Math.min(1, t * 2.8));
+			if (!roomMotion.matches) {
+				np.position.y += .095 * bounce;
+				np.rotation.z = Math.sin(t * Math.PI * 4) * (1 - t) * .12;
+			}
+			heart.position.copy(np.position);
+			heart.position.y += .82 + t * .46;
+			heart.quaternion.copy(jd.quaternion);
+			heart.scale.setScalar(.86 * Math.min(1, t * 8, (1 - t) * 4));
+		}
+		lamp.intensity = .12 + 2.25 * dark;
+		rocker.rotation.z = (dark - .5) * .36;
+		pilot.position.x = -5.601 - rocker.rotation.z * .048;
+		fire.emissiveIntensity = .2 + 1.6 * dark;
+		halos.material.uniforms.brightness.value = .11 + dark * .97;
+		halos.material.uniforms.scale.value = Md.domElement.height * .68;
+		disc.rotation.y = -time * (Math.PI * 2 / 9);
+		bf.emissiveIntensity = .69 + .26 * dark + .45 * hover;
+	};
+}
+
+function batchRoomBoxes(root, { BufferGeometry, BufferAttribute, Mesh }) {
+  // Limit merges to known rigid parts of a single furnishing. Keep the bounds
+  // local so a lamp's shadow pass can still cull the other side of the room.
+  const staticParts = [
+    'floor-plank',
+    'rug-border-n rug-border-s rug-border-e rug-border-w rug-diamond rug-fringe-n rug-fringe-s',
+    'bed-frame bed-leg bed-rail-left bed-rail-right bed-rail-foot bed-head-post-left bed-head-post-right',
+    'book book-extra bookcase-shelf bookcase-stop bookcase-post-left bookcase-post-right',
+    'pink-panel-frame-top pink-panel-frame-bottom pink-panel-frame-left pink-panel-frame-right',
+    'nightstand-leg nightstand-top nightstand-drawer nightstand-drawer-upper',
+    'desk-leg desk-leg-foot desk-leg-top desk-front-apron desk-edge-front desk-edge-left desk-edge-right desk-back-rail desk-drawer',
+    'monitor-stand monitor-foot monitor-back monitor-neck monitor-foot-plate desk-cable',
+    'keyboard-key',
+    'tower-vent tower-top-vent tower-drive',
+    'chair-caster chair-arm chair-post chair-post-cover chair-back-post-left chair-back-post-right chair-back-slat',
+    'headphone-band-0 headphone-band-1 headphone-band-2 headphone-band-3 headphone-band-4 headphone-cup-left headphone-cup-right',
+    'record-table-leg record-leg-foot',
+    'plant-leaf-0 plant-leaf-1 plant-leaf-2 plant-leaf-3 plant-leaf-4 plant-leaf-5 plant-leaf-6 plant-leaf-7',
+    'fairy-wire',
+    'lantern-post'
+  ];
+  const parts = new Map();
+  staticParts.forEach((names, i) => names.split(' ').forEach(name => parts.set(name, i)));
+  const batches = [];
+  const stats = { boxes: 0, batches: 0 };
+  const layout = [['position', 3], ['normal', 3], ['uv', 2]];
+
+  function batchChildren(parent, partFor) {
+    const groups = new Map();
+    for (const mesh of parent.children) {
+      if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || !mesh.visible || mesh.children.length ||
+          mesh.userData.action || mesh.userData.hotspot || Array.isArray(mesh.material) || mesh.material.transparent) continue;
+      const part = partFor(mesh);
+      if (part === undefined) continue;
+      const { index, attributes, morphAttributes } = mesh.geometry;
+      if (!index || Object.keys(morphAttributes).length || Object.keys(attributes).length !== layout.length ||
+          !layout.every(([key, size]) => attributes[key]?.itemSize === size &&
+            !attributes[key].normalized && !attributes[key].isInterleavedBufferAttribute)) continue;
+      const key = [part, mesh.material.id, mesh.castShadow, mesh.receiveShadow, mesh.renderOrder, mesh.layers.mask].join('/');
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(mesh);
+    }
+    for (const boxes of groups.values()) {
+      if (boxes.length > 1) merge(parent, boxes);
+    }
+  }
+
+  function merge(parent, boxes) {
+    const first = boxes[0];
+    const geometry = new BufferGeometry();
+    const count = boxes.reduce((n, box) => n + box.geometry.attributes.position.count, 0);
+    const indices = [];
+    for (const [name, size] of layout) {
+      geometry.setAttribute(name, new BufferAttribute(new Float32Array(count * size), size));
+    }
+    let offset = 0;
+    for (const box of boxes) {
+      // Bake local transforms only. Each face keeps its own UVs, and the
+      // original parent remains free to move with the character's joints.
+      if (box.matrixAutoUpdate) box.updateMatrix();
+      const baked = new BufferGeometry().copy(box.geometry).applyMatrix4(box.matrix);
+      for (const [name, target] of Object.entries(geometry.attributes)) {
+        target.array.set(baked.attributes[name].array, offset * target.itemSize);
+      }
+      for (const index of baked.index.array) indices.push(offset + index);
+      offset += baked.attributes.position.count;
+    }
+    geometry.setIndex(indices);
+    const batch = new Mesh(geometry, first.material);
+    batch.name = 'batch-' + first.name;
+    batch.userData.staticBatch = true;
+    batch.castShadow = first.castShadow;
+    batch.receiveShadow = first.receiveShadow;
+    batch.renderOrder = first.renderOrder;
+    batch.layers.mask = first.layers.mask;
+    // The Three.js raycaster still hits the hidden originals for picking
+    // and the mesh inspector. Avoid duplicate hits on the merged geometry.
+    batch.raycast = () => {};
+    for (const box of boxes) box.visible = false;
+    parent.add(batch);
+    batches.push({ batch, boxes });
+    stats.boxes += boxes.length;
+    stats.batches++;
+  }
+
+  batchChildren(root, mesh => {
+    if (mesh.geometry.type === 'BoxGeometry') {
+      return mesh.name.startsWith('atelier-') ? 'atelier' : parts.get(mesh.name);
+    }
+  });
+
+  return {
+    stats,
+    addCharacter(character, clips) {
+      // The GLB clothing pixels are rigid children. Leave eyes, eyelids,
+      // pupils, joints and any future individually animated pixels alone.
+      if (clips.some(clip => clip.tracks.some(track => track.name.includes('px_')))) return;
+      for (const name of ['Hat_Layer', 'Body_Layer', 'Right_Arm_Layer', 'Left_Arm_Layer', 'Right_Leg_Layer', 'Left_Leg_Layer']) {
+        const layer = character.getObjectByName(name);
+        if (layer) batchChildren(layer, mesh => mesh.name.startsWith('px_') ? name : undefined);
+      }
+    },
+    // The debug hide/show tool needs individually renderable originals.
+    restore() {
+      for (const { batch, boxes } of batches) {
+        batch.removeFromParent();
+        batch.geometry.dispose();
+        for (const box of boxes) box.visible = true;
+      }
+      batches.length = stats.boxes = stats.batches = 0;
+    }
+  };
+}
+
+let lastPet = -Infinity;
+function petCat() {
+	lastPet = performance.now();
+	scheduleRoomFrame();
+}
+const updateAtelier = furnishAtelier();
+for (const mesh of np.children) {
+	mesh.userData.action = 'pet';
+	mf.push(mesh);
+}
+const roomBatches = batchRoomBoxes(Q, { BufferGeometry: Ln, BufferAttribute: Sn, Mesh: ur });
 var rp = {
 	url: "/room/assets/models/rinsoraneko.glb",
 	targetHeight: 1.875,
@@ -17984,7 +18502,7 @@ var rp = {
 			1
 		],
 		legBend: .48,
-		faceTarget: [3.2, 1],
+		faceTarget: [2.1, 3.95],
 		headFaceCamera: !0
 	}
 }, ip = new Nt();
@@ -18075,13 +18593,15 @@ function Ap() {
 function jp(e) {
 	if (!xp || !hp.enabled) return;
 	xp.getWorldPosition(Tp);
-	let t = !1;
 	if (gp) {
+		// Follow the pointer in front of the face. Sampling a fixed fraction
+		// of the camera distance also avoids tracing the entire room every frame.
 		_p.setFromCamera(tf, jd);
-		let e = _p.intersectObject(Q, !0);
-		e.length && (vp.copy(e[0].point), e[0].object.name, t = !0);
-	}
-	t || vp.copy(jd.position), Dp.copy(vp).sub(Tp).normalize(), xp.parent.getWorldQuaternion(Op).invert(), Dp.applyQuaternion(Op).normalize();
+		_p.ray.at(jd.position.distanceTo(Tp) * .57, vp);
+	} else vp.copy(jd.position);
+	Dp.copy(vp).sub(Tp).normalize();
+	xp.parent.getWorldQuaternion(Op).invert();
+	Dp.applyQuaternion(Op).normalize();
 	let n = Math.atan2(-Dp.x, -Dp.z), r = Math.asin(V.clamp(Dp.y, -1, 1)), i = 1 - Math.exp(-hp.smoothing * Math.max(0, e)), a = n - yp;
 	for (; a > Math.PI;) a -= Math.PI * 2;
 	for (; a < -Math.PI;) a += Math.PI * 2;
@@ -18120,7 +18640,7 @@ ip.rotation.y = Mp(Np[0] - ap.position[0], Np[1] - ap.position[2]), Ad.add(ip), 
 	}
 	t.traverse((e) => {
 		!xp && /^Head/.test(e.name || "") && (e.isBone || e.children && e.children.length) && (xp = e, Sp = e.quaternion.clone());
-	}), ip.scale.setScalar(a), ip.add(t), sp.partsBound = 0, cp(t, e.animations), Id();
+	}), ip.scale.setScalar(a), ip.add(t), sp.partsBound = 0, cp(t, e.animations), roomBatches.addCharacter(t, e.animations), scheduleRoomFrame();
 	let o = Ap();
 	console.log("[character] 已加载 " + rp.url + "：原始高度 " + r.y.toFixed(3) + "，缩放 " + a.toFixed(4) + "，最终身高 " + (r.y * a).toFixed(3) + (o ? "；面部世界坐标 (" + o.x.toFixed(3) + ", " + o.y.toFixed(3) + ", " + o.z.toFixed(3) + ")" : ""));
 }, void 0, (e) => {
@@ -18205,17 +18725,89 @@ function Qp(e) {
 	} else location.href = e;
 	return !0;
 }
-function $p(e) {
-	let t = Xp[e] || null;
-	return window.dispatchEvent(new CustomEvent("room:hotspot", { detail: {
-		id: e,
-		url: t
-	} })), typeof Zp == "function" ? (Zp(e, t), !0) : typeof window.roomOnHotspot == "function" ? (window.roomOnHotspot(e, t), !0) : Qp(t);
+function $p(id) {
+	const url = Xp[id] || null;
+	const handled = !window.dispatchEvent(new CustomEvent('room:hotspot', { cancelable: true, detail: { id, url } }));
+	if (typeof Zp === 'function') Zp(id, url);
+	else if (typeof window.roomOnHotspot === 'function') window.roomOnHotspot(id, url);
+	else if (!handled) return Qp(url);
+	return true;
 }
 window.__room.trigger = (e) => $p(e);
+window.__room.setView = roomCamera.select;
 function em(e) {
 	vd ? $p(e.id) : (Ed.textContent = e.eyebrow, Dd.textContent = e.title, Od.textContent = e.description, typeof wd.showModal == "function" ? wd.showModal() : Yp(`${e.title}：${e.description}`));
 }
+// HTML buttons stay in step with the scene projection. Furniture still
+// responds to raycasts, while keyboard and touch users get explicit targets.
+function buildRoomGuide() {
+	const section = document.getElementById('roomSection');
+	if (!section) return () => {};
+	const toggle = document.createElement('button');
+	toggle.type = 'button';
+	toggle.id = 'roomGuide';
+	toggle.setAttribute('aria-label', '探索房间，显示互动标记');
+	toggle.setAttribute('aria-pressed', 'true');
+	toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4Z"/></svg>探索';
+	const layer = document.createElement('div');
+	layer.className = 'room-pins';
+	section.append(toggle, layer);
+	toggle.addEventListener('click', () => {
+		layer.hidden = !layer.hidden;
+		toggle.setAttribute('aria-pressed', String(!layer.hidden));
+		scheduleRoomFrame();
+	});
+	const anchors = [
+		['moments', '碎碎念', [-5.58, 3.12, -.42]],
+		['blog', '博客', [-4.4, 2.66, -2.99]],
+		['projects', '作品', [2.05, 2.65, -2.48]],
+		['music', '音乐博物馆', [4.45, 2.04, -.15]],
+		['cat', '摸摸小猫', [-3.65, 1.55, 1.81]]
+	].map(([id, label, position]) => {
+		const pin = document.createElement('button');
+		pin.type = 'button';
+		pin.className = 'room-pin';
+		pin.dataset.pin = id;
+		pin.innerHTML = '<span>' + label + (id === 'cat' ? ' ♡' : ' ↗') + '</span>';
+		pin.hidden = true;
+		pin.addEventListener('click', id === 'cat' ? petCat : () => $p(id));
+		if (id === 'projects') {
+			for (const event of ['focus', 'blur', 'pointerenter', 'pointerleave']) {
+				pin.addEventListener(event, () => {
+					Kp = Number(pin.matches(':focus-visible, :hover'));
+					scheduleRoomFrame();
+				});
+			}
+		}
+		layer.appendChild(pin);
+		return { id, pin, point: new W(...position) };
+	});
+	const projected = new W();
+	return () => {
+		if (layer.hidden) return;
+		const width = _d.clientWidth, height = _d.clientHeight;
+		for (const anchor of anchors) {
+			const { pin, point, id } = anchor;
+			projected.copy(point).project(jd);
+			const x = Math.round((projected.x + 1) * width / 2);
+			const y = Math.round((1 - projected.y) * height / 2);
+			const visible = projected.z < 1 && projected.z > -1 && x > 23 && x < width - 23 &&
+				y > 78 && y < height - 86;
+			if (pin.hidden === visible) pin.hidden = !visible;
+			if (!visible) continue;
+			if (anchor.x !== x || anchor.y !== y) {
+				pin.style.transform = 'translate3d(' + (x - 22) + 'px,' + (y - 22) + 'px,0)';
+				pin.classList.toggle('align-right', x > width - 78);
+				pin.classList.toggle('align-left', x < 78);
+				anchor.x = x;
+				anchor.y = y;
+			}
+			const hovered = id === 'cat' ? Gp?.userData.action === 'pet' : Gp?.userData.hotspot?.id === id;
+			if (hovered !== anchor.hovered) pin.classList.toggle('is-near', anchor.hovered = hovered);
+		}
+	};
+}
+const placeRoomPins = buildRoomGuide();
 function tm(e) {
 	let t = Md.domElement.getBoundingClientRect();
 	Wp.x = (e.clientX - t.left) / t.width * 2 - 1, Wp.y = -((e.clientY - t.top) / t.height) * 2 + 1;
@@ -18223,12 +18815,13 @@ function tm(e) {
 Md.domElement.addEventListener("pointermove", (e) => {
 	tm(e), Up.setFromCamera(Wp, jd);
 	let t = Up.intersectObjects(mf, !1)[0]?.object ?? null;
-	Kp = t && t.userData.hotspot && t.userData.hotspot.id === "projects" ? 1 : 0, t !== Gp && (Gp = t, Md.domElement.style.cursor = Gp ? "pointer" : "default");
+	Kp = t && t.userData.hotspot && t.userData.hotspot.id === "projects" ? 1 : 0, t !== Gp && (scheduleRoomFrame(), Gp = t, Md.domElement.style.cursor = Gp ? "pointer" : "default");
 }), Md.domElement.addEventListener("click", (e) => {
 	tm(e), Up.setFromCamera(Wp, jd);
 	let t = Up.intersectObjects(mf, !1);
 	if (t.length) {
 		let e = t[0].object;
+		if (e.userData.action === 'pet') { petCat(); return; }
 		if (e.userData.action === "toggleNight") {
 			Wf();
 			return;
@@ -18236,64 +18829,46 @@ Md.domElement.addEventListener("pointermove", (e) => {
 		em(e.userData.hotspot);
 	}
 }), window.addEventListener("pointermove", (e) => {
-	if (e.pointerType === "touch") return;
-	let t = e.target;
-	t && typeof t.closest == "function" && t.closest(".reset-view, .lock-zoom, .info-dialog") ? cf() : lf(e.clientX, e.clientY);
+	if (dm || fm || roomMotion.matches || e.pointerType === "touch" || e.target !== Md.domElement) return;
+	lf(e.clientX, e.clientY);
 }, { passive: !0 }), Md.domElement.addEventListener("pointerleave", () => {
-	cf(), Kp = 0;
+	cf(), Kp = 0, Gp = null;
+	scheduleRoomFrame();
 }), document.addEventListener("mouseleave", () => {
 	cf(), Kp = 0;
 }), document.addEventListener("visibilitychange", () => {
 	fm = document.hidden;
-	if (fm) { cancelAnimationFrame(roomFrame); roomFrame = null; cf(); }
+	if (fm) { clearTimeout(clockTimer); cancelAnimationFrame(roomFrame); roomFrame = null; cf(); }
 	else if (!dm) { lm = performance.now(); scheduleRoomFrame(); }
 }), window.addEventListener("blur", cf), window.addEventListener("pagehide", cf);
-var nm = /* @__PURE__ */ new Map(), rm = 0, im = 0;
-function am() {
-	let [e, t] = [...nm.values()];
-	return Math.hypot(e.x - t.x, e.y - t.y);
-}
-Md.domElement.addEventListener("pointerdown", (e) => {
-	e.pointerType === "touch" && (nm.set(e.pointerId, {
-		x: e.clientX,
-		y: e.clientY
-	}), nm.size === 2 && (rm = am(), im = of));
-}), Md.domElement.addEventListener("pointermove", (e) => {
-	if (e.pointerType !== "touch" || !nm.has(e.pointerId) || (nm.set(e.pointerId, {
-		x: e.clientX,
-		y: e.clientY
-	}), nm.size !== 2 || sf || rm <= 0)) return;
-	let t = am();
-	t <= 0 || (of = V.clamp(rm / t * im, Gd, Kd));
-});
-function om(e) {
-	e.pointerType === "touch" && (nm.delete(e.pointerId), nm.size < 2 && (rm = 0));
-}
-Md.domElement.addEventListener("pointerup", om), Md.domElement.addEventListener("pointercancel", om);
-function sm(e) {
-	sf = e, Cd.classList.toggle("is-active", e), Cd.setAttribute("aria-pressed", String(e)), Cd.querySelector("span").textContent = e ? "缩放已固定" : "固定缩放", e && (of = Zd), Yp(e ? "已固定缩放大小，只保留鼠标平移" : "已恢复滚轮 / 双指缩放");
-}
-Cd.addEventListener("click", () => sm(!sf)), Sd.addEventListener("click", () => {
-	cf(), nf.x = 0, nf.y = 0, of = Zd, af = Zd, jd.position.copy(Ld), jd.quaternion.copy(qd), Yp("已回到最初的观察视角");
-}), Td.addEventListener("click", () => wd.close()), wd.addEventListener("click", (e) => {
+Sd.addEventListener("click", () => roomCamera.resize());
+Td.addEventListener("click", () => wd.close()), wd.addEventListener("click", (e) => {
 	let t = wd.getBoundingClientRect();
 	(e.clientX < t.left || e.clientX > t.right || e.clientY < t.top || e.clientY > t.bottom) && wd.close();
 });
 function cm() {
 	let e = Math.max(1, _d.clientWidth), t = Math.max(1, _d.clientHeight);
-	if (jd.aspect = e / t, jd.updateProjectionMatrix(), Md.setSize(e, t, !1), hd.root || vd) {
+	const ratio = roomPixelRatio(e, t);
+	if (Md.getPixelRatio() !== ratio) { Md.setPixelRatio(ratio); Pd.setPixelRatio(ratio); }
+	jd.aspect = e / t;
+	jd.updateProjectionMatrix();
+	roomCamera.resize();
+	Md.setSize(e, t, false);
+	if (hd.root || vd) {
 		let e = Md.domElement;
 		e.style.display = "block", e.style.width = "100%", e.style.height = "100%";
 	}
-	Pd.setSize(e, t), Nd.setSize(e, t);
+	Nd.setSize(e, t);
+	scheduleRoomFrame();
 }
 new ResizeObserver(cm).observe(_d), cm(), Md.domElement.style.cursor = "default", xd.classList.add("is-hidden");
 var lm = performance.now(), um = 0, dm = vd, fm = document.hidden, pm = 0, roomFrame = null;
+let clockTimer;
 function scheduleRoomFrame() {
 	if (!dm && !fm && roomFrame === null) roomFrame = requestAnimationFrame(mm);
 }
 window.__room = window.__room || {}, window.__room.pause = () => {
-	dm = !0; cancelAnimationFrame(roomFrame); roomFrame = null; return !0;
+	dm = !0; clearTimeout(clockTimer); cancelAnimationFrame(roomFrame); roomFrame = null; cf(); Kp = 0; return !0;
 }, window.__room.resume = () => {
 	let e = dm;
 	dm = !1; if (e && !fm) { lm = performance.now(); scheduleRoomFrame(); }
@@ -18302,21 +18877,56 @@ window.__room = window.__room || {}, window.__room.pause = () => {
 function mm() {
 	roomFrame = null;
 	if (dm || fm) return;
-	scheduleRoomFrame(); pm++;
-	let e = performance.now(), t = Math.min((e - lm) / 1e3, Wd);
-	lm = e, um += t;
-	let n = um;
-	Vp.uniforms.uTime.value = n, Hp.rotation.y = n * .012;
-	for (let e = 0; e < Gf.length; e++) {
-		let t = Gf[e];
-		t.rotation.z = t.userData.baseRot + Math.sin(n * .62 + e * 1.7) * .012;
+	const now = performance.now();
+	const elapsed = Math.min(.4, (now - lm) / 1000);
+	const dt = Math.min(elapsed, Wd);
+	const quiet = roomMotion.matches;
+	lm = now;
+	pm++;
+	// Reduced motion holds the curtain, dust, character and camera still.
+	// Render on demand when a light, viewpoint, texture or minute changes.
+	clearTimeout(clockTimer);
+	if (quiet) {
+		const untilNextMinute = 60000 - Date.now() % 60000;
+		const untilHeartFades = lastPet + 1450 - now;
+		clockTimer = setTimeout(scheduleRoomFrame, untilHeartFades > 0 ? Math.min(untilHeartFades + 1, untilNextMinute) : untilNextMinute);
 	}
-	for (let e = 0; e < Kf.length; e++) Kf[e].emissiveIntensity = .82 + Math.sin(n * 1.8 + Jf[e]) * .12;
-	Qf.intensity = Hf * (.9 + Math.sin(n * 2.1) * .1), ep.material.opacity = .55 + Math.sin(n * .85) * .18, tp.material.opacity = .5 + Math.cos(n * .67) * .16, np.position.y = 1.18 + Math.sin(n * 1.25) * .004;
-	for (let e = 0; e < op.length; e++) op[e].rotation.x = ap.legBend + Math.sin(n * 1.35 + e * Math.PI) * .018;
-	ip.position.y = ap.position[1] + Math.sin(n * 1.15) * .005, df(t), jp(t), dp(t), Hf += (Vf - Hf) * (1 - Math.exp(-2.6 * t)), Math.abs(Vf - Hf) < .001 && (Hf = Vf), Uf(Hf), Nd.update(t, n, Hf), qp += (Kp - qp) * (1 - Math.exp(-7 * t)), Math.abs(Kp - qp) < .002 && (qp = Kp), Rl(bf, qp), bf.emissiveIntensity = qp * .3, Lf.intensity += qp * .55, Id();
+	else {
+		scheduleRoomFrame();
+		um += dt;
+	}
+	const time = um;
+	const showDust = !quiet && !document.body.classList.contains('no-particles');
+	Hp.visible = showDust;
+	Vp.uniforms.uTime.value = time;
+	Vp.uniforms.uPixelRatio.value = Md.getPixelRatio();
+	Hp.rotation.y = time * .012;
+	for (const [i, fold] of Gf.entries()) fold.rotation.z = fold.userData.baseRot + Math.sin(time * .62 + i * 1.7) * .012;
+	for (const [i, bulb] of Kf.entries()) bulb.emissiveIntensity = .21 + Hf * (1.12 + Math.sin(time * 1.8 + Jf[i]) * .21);
+	np.position.y = 1.18 + Math.sin(time * 1.25) * .004;
+	for (const [i, leg] of op.entries()) leg.rotation.x = ap.legBend + Math.sin(time * 1.35 + i * Math.PI) * .018;
+	ip.position.y = ap.position[1] + Math.sin(time * 1.15) * .005;
+	roomCamera.tick(elapsed);
+	placeRoomPins();
+	if (quiet) cf();
+	jp(quiet ? 1 : dt);
+	if (!quiet) dp(dt);
+	Hf = quiet || Math.abs(Vf - Hf) < .001 ? Vf : V.lerp(Hf, Vf, 1 - Math.exp(-3.2 * elapsed));
+	Uf(Hf);
+	if (Ef.userData.shader) Ef.userData.shader.uniforms.skyTime.value = quiet || document.body.classList.contains('no-decor') ? 0 : time;
+	Qf.intensity = Hf * (1.75 + Math.sin(time * 2.1) * .12);
+	ep.material.opacity = Hf * (.55 + Math.sin(time * .85) * .18);
+	tp.material.opacity = Hf * (.5 + Math.cos(time * .67) * .16);
+	Nd.update(elapsed, time, Hf);
+	qp = quiet || Math.abs(Kp - qp) < .002 ? Kp : V.lerp(qp, Kp, 1 - Math.exp(-7 * elapsed));
+	Rl(bf, qp);
+	updateAtelier(time, Hf, qp);
+	Lf.intensity += qp * .55;
+	Id();
 }
-mm(), window.__roomDebug = { camera() {
+roomMotion.addEventListener('change', scheduleRoomFrame);
+window.addEventListener('room:night', scheduleRoomFrame);
+mm(), window.__roomDebug = { batching: roomBatches.stats, compact: compactRoom, camera() {
 	return {
 		position: [
 			+jd.position.x.toFixed(4),
@@ -18331,12 +18941,12 @@ mm(), window.__roomDebug = { camera() {
 		],
 		fov: jd.fov,
 		aspect: +jd.aspect.toFixed(4),
-		locked: Qd
+		locked: true, view: roomCamera.current(), moving: roomCamera.moving()
 	};
 } }, window.__roomDebug.meshes = function(e) {
 	let t = [], n = new W();
 	return Q.traverse(function(r) {
-		if (!r.isMesh) return;
+		if (!r.isMesh || r.userData.staticBatch) return;
 		r.getWorldPosition(n);
 		let i = new rn().setFromObject(r).getSize(new W());
 		if (!(n.y < (e === void 0 ? 4.2 : e))) {
@@ -18363,6 +18973,7 @@ mm(), window.__roomDebug = { camera() {
 }, window.__roomDebug.pickOn = function(e) {
 	return window.__roomDebug._pick = e !== !1, "点选识别: " + (window.__roomDebug._pick ? "已开启 —— 点击画面中的物体，控制台会打印它的名字与材质" : "已关闭");
 }, window.__roomDebug.hide = function(e, t) {
+	roomBatches.restore();
 	let n = 0;
 	return Q.traverse(function(r) {
 		r.isMesh && r.name === e && (r.visible = t === !1, n++);
