@@ -10,7 +10,7 @@
   root.classList.add('cover-preview');
   const existingStyles = document.querySelector('[data-cover-stage-styles]');
   const css = existingStyles || document.createElement('link');
-  if (!existingStyles) { css.rel = 'stylesheet'; css.href = 'cover-stage.css?v=atelier-1'; }
+  if (!existingStyles) { css.rel = 'stylesheet'; css.href = 'cover-stage.css?v=journey-1'; }
   // A failed CSS request can still expose a non-null, unusable sheet object.
   // The head bootstrap records load/error before either event can race this JS.
   const stylesReady = css._rinsoraCoverReady || new Promise(resolve => {
@@ -32,7 +32,7 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let progress = 0, settleTimer = 0, contentMax = 260, sidebarMax = 190, origin = 0, artHeight = 720;
     let awaitingDirectHome = location.hash.toLowerCase() === '#about' && !app.classList.contains('visible');
-    let panel, output, frameId = 0, queuedProgress = null, queuedDirection = 0, alive = true;
+    let panel, output, frameId = 0, queuedProgress = null, queuedDirection = 0, lastDirection = 0, alive = true;
     const titlebar = document.querySelector('.topbar'), pageBar = document.querySelector('.page-progress');
     const stars = document.getElementById('starCanvas');
     const ownedStyles = new Map();
@@ -124,22 +124,28 @@
       cancelInput();
       root.classList.toggle('cover-settling', animate && !reduced.matches);
       progress = Math.max(0, Math.min(1, value));
-      if (progress > 0) prepareImage(true);
+      if (progress > 0 && !stage.classList.contains('art-ready')) prepareImage(true);
       render();
-      if (animate) status.textContent = progress === 0 ? '封面已收起，可以继续阅读。' : progress === 1 ? '封面已展开，向下滚动或按 Escape 继续阅读。' : `封面展开 ${Math.round(progress * 100)}%。`;
+      if (animate || progress === 1 || (progress === 0 && lastDirection)) {
+        status.textContent = progress === 0 ? '封面已收起，可以继续阅读。' : progress === 1 ? '封面已展开，向下滚动或按 Escape 继续阅读。' : `封面展开 ${Math.round(progress * 100)}%。`;
+      }
     }
-    function close() { setProgress(0, false); }
-    function interruptSettle() {
-      if (!root.classList.contains('cover-settling')) return progress;
-      // Sample only the first accepted input of an interrupted transition.
-      // Keep the current transition until the queued frame commits its new target.
+    function close() { setProgress(0, false); lastDirection = 0; }
+    function interruptSettle(direction) {
+      // Accumulate same-direction wheel packets. On reversal pick up at the
+      // rendered position so the page immediately follows the new direction.
+      const reversing = lastDirection && direction !== lastDirection;
+      if (!reversing && !root.classList.contains('cover-settling')) return progress;
       const matrix = new DOMMatrixReadOnly(getComputedStyle(about).transform);
       return Math.max(0, Math.min(1, matrix.m42 / Math.max(1, contentMax)));
     }
     about.addEventListener('transitionend', event => {
       if (event.target !== about || event.propertyName !== 'transform' || frameId) return;
       const active = about.getAnimations?.().some(a => a.effect?.target === about && (a.playState === 'running' || a.pending));
-      if (!active) root.classList.remove('cover-settling');
+      if (!active) {
+        lastDirection = 0;
+        root.classList.remove('cover-settling');
+      }
     });
     function nestedScroll(target) {
       const start = target instanceof Element ? target : target?.parentElement;
@@ -150,31 +156,36 @@
       }
       return false;
     }
+    // The accumulated target is independent of the interpolated position.
+    // Retarget a compositor transition per frame, never jump by a wheel notch.
     function commitWheel() {
       frameId = 0;
       const value = queuedProgress, direction = queuedDirection;
       if (value === null) return;
       if (!homeAvailable() || mobile.matches || scrollY > 2) { close(); return; }
+      lastDirection = direction;
       setProgress(value);
+      if (value === 0 || value === 1) return;
       settleTimer = setTimeout(() => {
         if (!homeAvailable()) { close(); return; }
         if (direction > 0) setProgress(0, true);
         else if (progress >= config.snapThreshold) setProgress(1, true);
         else status.textContent = '封面部分展开。继续向上滚动展开，向下滚动收起。';
-      }, 170);
+      }, 125);
     }
     window.addEventListener('wheel', event => {
-      if (mobile.matches || event.ctrlKey || !homeAvailable() || nestedScroll(event.target) || !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      if (!event.deltaY) return;
-      const current = queuedProgress === null ? interruptSettle() : queuedProgress;
-      if (current === 0 && (scrollY > 2 || event.deltaY > 0)) return;
+      if (mobile.matches || event.ctrlKey || !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (progress === 0 && queuedProgress === null && !root.classList.contains('cover-settling') && (scrollY > 2 || event.deltaY > 0)) return;
+      if (!homeAvailable() || nestedScroll(event.target)) return;
+      const current = queuedProgress === null ? interruptSettle(Math.sign(event.deltaY)) : queuedProgress;
+      if (current === 0 && (scrollY > 2 || (event.deltaY > 0 && !progress))) return;
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
       const next = Math.max(0, Math.min(1, current - pixels / Math.max(300, contentMax * 1.8)));
-      if (next === current) return;
+      if (next === current && (queuedProgress !== null || next === progress)) return;
       // Consume synchronously only when Cover owns this input. Preserve clamp
       // ordering for rapid reversals; never let a cancelled frame reopen Cover.
       event.preventDefault();
-      if (current === 0) window.scrollTo({ top: 0, behavior: 'instant' });
+      if (current === 0 && scrollY !== 0) window.scrollTo({ top: 0, behavior: 'instant' });
       queuedProgress = next; queuedDirection = Math.sign(pixels);
       clearTimeout(settleTimer);
       if (!frameId) frameId = requestAnimationFrame(commitWheel);
@@ -194,7 +205,9 @@
       if (awaitingDirectHome && location.hash.toLowerCase() === '#about' && !app.classList.contains('visible')) return;
       const visible = homeVisible(), available = homeAvailable();
       const wasAvailable = root.classList.contains('cover-home');
-      // Settings own input while open, but don't replace the room behind them.
+      // Keep one background and one set of navigation surfaces mounted across routes.
+      root.classList.toggle('cover-shell', app.classList.contains('visible'));
+      root.classList.toggle('cover-inner', !about.classList.contains('active'));
       root.classList.toggle('cover-home', visible);
       if (!available && (progress > 0 || queuedProgress !== null)) close();
       if (!visible) restoreVisuals();

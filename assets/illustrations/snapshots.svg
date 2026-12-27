@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#aea3dd"/><stop offset=".65" stop-color="#ffbdbe"/><stop offset="1" stop-color="#fbe3b5"/></linearGradient>
+    <linearGradient id="body" x2=".12" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#f9dccd"/></linearGradient>
+    <linearGradient id="lens" x2=".8" y2=".8"><stop stop-color="#534262"/><stop offset=".55" stop-color="#84689b"/><stop offset="1" stop-color="#c583af"/></linearGradient>
+    <path id="star" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z"/>
+  </defs>
+  <ellipse cx="166" cy="183" rx="123" ry="11" fill="#b67b8e" opacity=".18"/>
+  <path d="M31 164Q11 80 147 62C235 51 250 2 309 77" stroke="#c78eaf" stroke-dasharray="3 5" stroke-linecap="round"/>
+  <g stroke="#885d79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(196 22) rotate(14)">
+      <rect width="108" height="131" rx="5" fill="#fff8ed"/>
+      <rect x="8" y="8" width="92" height="92" rx="2" fill="url(#sky)" stroke="none"/>
+      <circle cx="67" cy="45" r="16" fill="#fff3cc" stroke="none"/>
+      <path d="M8 61Q22 41 48 66Q71 82 100 52V100H8Z" fill="#a58bb1" stroke="none"/>
+      <path d="M8 66Q64 67 78 79Q92 86 100 80V100H8Z" fill="#7f658d" stroke="none"/>
+      <path d="M20 36H43M26 32H39M78 54H91" stroke="#ffe4db" stroke-width="3"/>
+      <path d="M21 113Q31 105 35 112T45 113T55 115M65 115H77" stroke="#cd99a7"/>
+      <path d="M28-5H81L79-1L82 4L79 9H26L29 4L26 1Z" fill="#ffdc92" stroke="none" opacity=".8"/>
+    </g>
+    <g transform="rotate(-9 145 126)">
+      <path d="M90 105Q22 85 25 135Q29 183 98 171" stroke-width="7"/>
+      <path d="M90 105Q22 85 25 135Q29 183 98 171" stroke="#efaeaa" stroke-width="3"/>
+      <rect x="76" y="69" width="33" height="16" rx="6" fill="#e899a7"/>
+      <path d="M157 84V73Q157 63 167 63H205Q215 63 215 73V85" fill="#b79ebe"/>
+      <rect x="61" y="78" width="167" height="101" rx="19" fill="url(#body)"/>
+      <path d="M61 110H228V154H61Z" fill="#f2a5b6"/>
+      <path d="M83 111V153M91 111V153M99 111V153" stroke-width="8" stroke="#ffd58c"/>
+      <path d="M91 111V153" stroke-width="8" stroke="#fff5d7"/><path d="M99 111V153" stroke-width="8" stroke="#b7d6cd"/>
+      <rect x="76" y="87" width="34" height="15" rx="4" fill="#fff9de"/>
+      <path d="M83 91V98M89 91V98M95 91V98M101 91V98" stroke="#dec5b2"/>
+      <circle cx="212" cy="95" r="6" fill="#755673"/>
+      <circle cx="154" cy="131" r="47" fill="#d48ea3"/>
+      <circle cx="151" cy="127" r="46" fill="#fffbec"/>
+      <circle cx="151" cy="127" r="36" fill="#b9adce"/>
+      <circle cx="151" cy="127" r="29" fill="url(#lens)"/>
+      <circle cx="151" cy="127" r="17" fill="#554163"/>
+      <circle cx="139" cy="114" r="8" fill="#fff8ef" stroke="none"/>
+      <path d="M156 150Q169 147 173 135" stroke="#ffddbd" stroke-width="4"/>
+      <circle cx="211" cy="135" r="6" fill="#ffd782"/>
+    </g>
+  </g>
+  <g fill="#ffce74" stroke="#b47c70" stroke-width="1.4"><use href="#star" x="71" y="54"/><use href="#star" x="286" y="155"/></g>
+  <use href="#star" x="153" y="32" fill="#fc98b2"/><circle cx="135" cy="33" r="3" fill="#f0b194"/>
+</svg>

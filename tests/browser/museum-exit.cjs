@@ -26,7 +26,7 @@ async function probe(){await p.evaluate(()=>{
    if(arg('diagnostic'))for(const file of ['music-museum.js','script.js'])await p.route('**/'+file+'*',async route=>{const response=await route.fetch(),source=await response.text(),marker=file==='music-museum.js'?'const tk = state.token;':'function exitMuseum(options) {';assert.equal(source.split(marker).length,2);const extra=file==='music-museum.js'?' window.__museumTokenRead=()=>state.token;':' window.__museumHostRead=()=>museumEntryToken;';const body=source.replace(marker,marker+extra);(row.readOnlyInstrumentation||=[]).push({file,originalSHA256:require('node:crypto').createHash('sha256').update(source).digest('hex'),servedSHA256:require('node:crypto').createHash('sha256').update(body).digest('hex')});await route.fulfill({response,body});});
    await p.goto(BASE+'?ui02=1&lab=1&memory=1#'+(name==='source'?'about':'museum'),{waitUntil:'domcontentloaded',timeout:8000});
    await p.waitForFunction(()=>window.RinsoraHome&&app.classList.contains('visible'));row.stage='precondition';
-   if(name==='source')await p.locator('[data-museum]').first().click();
+   if(name==='source')await p.locator('.top-links [data-museum]:visible, .mobile-nav [data-museum]:visible').click();
    await p.waitForFunction(()=>window.RinsoraMuseum?.isOpen()&&+getComputedStyle(mmScene).opacity>.99&&getComputedStyle(mmLoad).visibility==='hidden');
    if(await p.evaluate(()=>RinsoraMuseum.detailOpen())){await p.keyboard.press('Escape');await p.waitForFunction(()=>RinsoraMuseum.isOpen()&&!RinsoraMuseum.detailOpen());row.innerPanelClosed=true;}
    await p.evaluate(()=>window.__savedAudio=audio);await probe();

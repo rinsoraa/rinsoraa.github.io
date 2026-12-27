@@ -46,10 +46,10 @@ body.room-open { overflow: hidden; }
 /* Translating the app temporarily gives fixed drawers a new containing block.
    Clip those off-screen controls before mobile browsers expand the viewport. */
 body.room-open #app { overflow: clip; }
-body.room-open #roomDrawerMount canvas { animation: roomCanvasIn 1.15s cubic-bezier(.2,.8,.2,1) both; }
+body.room-open #roomDrawerMount canvas { animation: roomCanvasIn .9s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes roomCanvasIn {
-  from { transform: scale(1.035); filter: saturate(1.15) brightness(.72) blur(2px); }
-  to { transform: none; filter: none; }
+  from { transform: scale(1.035); }
+  to { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   #roomSection::before, body.room-open #roomDrawerMount canvas { animation: none !important; }
@@ -57,12 +57,12 @@ body.room-open #roomDrawerMount canvas { animation: roomCanvasIn 1.15s cubic-bez
 
 
 /* 满格后：主页所有子元素（房间与提示除外）整体下滑一屏 */
-body.room-open > *:not(#roomSection):not(#roomHint):not(#roomUp):not(#mmLoad):not(#mmScene) {
+body.room-open > *:not(#roomSection):not(#roomHint):not(#roomUp):not(#roomArrival):not(#mmLoad):not(#mmScene) {
   translate: 0 100vh;
   transition: translate .62s cubic-bezier(.22,.8,.22,1);
 }
 /* 静息：translate 复位为 none（none 同样不生成包含块） */
-body:not(.room-open) > *:not(#roomSection):not(#roomHint):not(#roomUp):not(#mmLoad):not(#mmScene) {
+body:not(.room-open) > *:not(#roomSection):not(#roomHint):not(#roomUp):not(#roomArrival):not(#mmLoad):not(#mmScene) {
   translate: none;
   transition: translate .62s cubic-bezier(.22,.8,.22,1);
 }
@@ -104,7 +104,7 @@ body.room-open:not(.museum-open) > #mmScene { visibility: hidden; }
 
 /* Controls stay outside the scene camera transform. */
 #roomSection { --room-edge: clamp(14px, 2.1vw, 32px); }
-#roomUp, html.v4 #roomLight, #roomGuide, .room-views {
+#roomUp, #roomArrivalCancel, html.v4 #roomLight, #roomGuide, .room-views {
   position: fixed; z-index: 72; display: flex; align-items: center; justify-content: center;
   gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: 24px;
   font: 600 13px/1.2 system-ui, sans-serif; letter-spacing: .04em;
@@ -113,20 +113,20 @@ body.room-open:not(.museum-open) > #mmScene { visibility: hidden; }
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   cursor: pointer; transition: opacity .3s ease, background-color .25s ease;
 }
-#roomUp {
+#roomUp, #roomArrivalCancel {
   left: max(clamp(14px, 2.1vw, 32px), env(safe-area-inset-left));
   top: max(18px, env(safe-area-inset-top)); opacity: 0; pointer-events: none; visibility: hidden;
 }
-#roomUp svg { transform: rotate(90deg); }
-#roomUp.is-on { opacity: 1; visibility: visible; pointer-events: auto; }
+#roomUp svg, #roomArrivalCancel svg { transform: rotate(90deg); }
+#roomUp.is-on, #roomArrival.is-loading #roomArrivalCancel { opacity: 1; visibility: visible; pointer-events: auto; }
 html.v4 #roomLight, #roomGuide { top: max(18px, env(safe-area-inset-top)); }
 html.v4 #roomLight { right: max(var(--room-edge), env(safe-area-inset-right)); width: 91px; }
 html.v4 #roomLight .bulb { color: #ffd88b; font-size: 18px; }
 html.v4 #roomLight[data-night="0"] .bulb { color: #ffbe81; }
 #roomGuide { right: calc(max(var(--room-edge), env(safe-area-inset-right)) + 100px); }
 #roomGuide[aria-pressed="true"] svg { color: #ffdb98; }
-#roomUp:hover, html.v4 #roomLight:hover, #roomGuide:hover { background: #402c46eb; }
-#roomUp:focus-visible, #roomSection button:focus-visible { outline: 3px solid #ffe699; outline-offset: 3px; }
+#roomUp:hover, #roomArrivalCancel:hover, html.v4 #roomLight:hover, #roomGuide:hover { background: #402c46eb; }
+#roomUp:focus-visible, #roomArrivalCancel:focus-visible, #roomSection button:focus-visible { outline: 3px solid #ffe699; outline-offset: 3px; }
 #roomGuide svg, .room-views svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .room-views {
   gap: 3px; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
@@ -178,15 +178,73 @@ html.v4 #roomLight[data-night="0"] .bulb { color: #ffbe81; }
 @media (max-width: 520px) {
   .room-views { width: min(360px, calc(100% - 24px)); gap: 1px; bottom: max(14px, env(safe-area-inset-bottom)); }
   .room-views button { flex: 1; gap: 5px; padding-inline: 4px; }
-  #roomGuide, #roomUp, html.v4 #roomLight { padding-inline: 10px; font-size: 12px; gap: 5px; }
+  #roomGuide, #roomUp, #roomArrivalCancel, html.v4 #roomLight { padding-inline: 10px; font-size: 12px; gap: 5px; }
   html.v4 #roomLight { width: 74px; }
   #roomGuide { right: calc(var(--room-edge) + 80px); }
 }
 @media (max-height: 500px) {
-  #roomUp, #roomGuide, html.v4 #roomLight { top: max(8px, env(safe-area-inset-top)); }
+  #roomUp, #roomArrivalCancel, #roomGuide, html.v4 #roomLight { top: max(8px, env(safe-area-inset-top)); }
   .room-views { bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { #roomHint, #roomUp { transition: opacity .01s linear; } }
 @media (prefers-reduced-motion: reduce) {
   body.room-open > *, body:not(.room-open) > *, #roomSection { transition-duration: .01s !important; }
 }
+
+/* Cold entry covers the page before WebGL starts. Retain the warm drawer
+   slide on later visits, but don't slide a second page under this crossfade. */
+html[data-room-entry="waiting"] body { overflow: hidden; }
+body.room-open.room-from-arrival > :not(#roomArrival):not(#roomUp) { transition: none !important; }
+#roomArrival {
+  position: fixed; inset: 0; z-index: 120;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  overflow: hidden; touch-action: none; isolation: isolate;
+  color: #fff4e5; background:
+    radial-gradient(ellipse at 50% 47%, #ad65695e 0, transparent 49%),
+    linear-gradient(158deg, #201e39, #382337 62%, #241b30);
+  visibility: hidden; opacity: 0; pointer-events: none;
+  transition: opacity .48s cubic-bezier(.45,0,.2,1), visibility 0s linear .48s;
+}
+#roomArrival.is-loading {
+  visibility: visible; opacity: 1; pointer-events: auto;
+  transition: opacity .2s ease-out;
+}
+#roomArrival::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(circle, #ffe5a983 1px, transparent 1.5px),
+                    radial-gradient(circle, #ffdadd5c .7px, transparent 1.4px),
+                    radial-gradient(circle, #ffe6a96b .9px, transparent 1.3px);
+  background-size: 223px 199px, 161px 229px, 263px 127px;
+  background-position: 10% 52%, 4% 7%, 60% 80%;
+  mask-image: radial-gradient(ellipse, #000 0, #0008 60%, transparent);
+}
+#roomArrival .arrival-art {
+  display: grid; justify-items: center; gap: clamp(14px, 3vh, 28px);
+  width: min(82vw, 57vh, 426px); text-align: center;
+}
+#roomArrival .arrival-art svg { width: 100%; display: block; overflow: visible; }
+#roomArrival .arrival-art span {
+  display: flex; align-items: center; gap: 1.3em; white-space: nowrap;
+  font: 600 11px/1.4 system-ui, sans-serif; color: #ffcea0; letter-spacing: .25em;
+}
+#roomArrival .arrival-art span::before, #roomArrival .arrival-art span::after {
+  content: ""; width: 32px; height: 1px;
+  background: linear-gradient(90deg, transparent, #ffcfaa96);
+}
+#roomArrival .arrival-art span::after { transform: rotate(180deg); }
+#roomArrival p {
+  margin: 10px 0 0; color: #fff5ec; letter-spacing: .1em; font-size: clamp(18px, 2.3vw, 23px);
+  line-height: 1.5; font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #roomArrival.is-loading .arrival-art svg { animation: arrivalRise .65s cubic-bezier(.2,.8,.2,1) both; }
+  #roomArrival.is-loading .arrival-cabin { animation: arrivalFloat 4s ease-in-out infinite; }
+  #roomArrival.is-loading .arrival-glow { animation: arrivalTwinkle 2.6s ease-in-out infinite; }
+  #roomArrival.is-loading .arrival-sparks { animation: arrivalTwinkle 3.2s -.8s ease-in-out infinite; }
+}
+@keyframes arrivalRise {
+  from { transform: translateY(14px) scale(.9); }
+  to { transform: none; }
+}
+@keyframes arrivalFloat { 50% { transform: translateY(-7px); } }
+@keyframes arrivalTwinkle { 50% { opacity: .42; } }

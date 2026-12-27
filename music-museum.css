@@ -80,35 +80,58 @@
 .mm-load.leaving .mm-load-bar i:after{animation:none;display:none}
 
 /* 背景底纹：一层极淡的同心圆，暗示「档案柜的层」 */
+/* The opening sleeve shares the gallery's light and lacquer finish. */
+.mm-load, .mm-scene {
+  --mm-pink:color-mix(in srgb,var(--accent-primary) 74%,var(--ink));
+  --mm-paper:color-mix(in srgb,var(--bg) 74%,transparent);
+  --mm-edge:color-mix(in srgb,var(--ink) 14%,transparent);
+  --mm-veil:color-mix(in srgb,var(--accent-primary) 12%,transparent);
+  --mm-brass:color-mix(in srgb,var(--accent-secondary) 74%,var(--ink));
+  --mm-lacquer:
+    repeating-radial-gradient(circle,transparent 0 2px,#ffffff14 2.5px 3px,transparent 3px 5px),
+    conic-gradient(from 24deg,#161628,#393148 5%,#181528 12%,#2a253d 26%,#51425b 32%,#191829 38%,#302b44 54%,#141325 65%,#534860 76%,#181628 82%,#282339 96%,#161628);
+  background:
+    radial-gradient(ellipse 52% 62% at 8% 5%,color-mix(in srgb,var(--accent-secondary) 30%,transparent),transparent),
+    radial-gradient(ellipse 50% 76% at 74% 88%,color-mix(in srgb,var(--accent-tertiary) 26%,transparent),transparent),
+    radial-gradient(ellipse 62% 66% at 33% 58%,color-mix(in srgb,var(--accent-primary) 24%,transparent),transparent),
+    var(--bg);
+}
+body.museum-pending .mm-load {opacity:1;visibility:visible;pointer-events:auto}
 .mm-load-bg{
   position:absolute;inset:0;pointer-events:none;
-  background:
-    radial-gradient(circle at 50% 46%, var(--accent-soft), transparent 58%),
-    repeating-radial-gradient(circle at 50% 46%,
-      transparent 0 78px, var(--ring) 78px 79px);
-  opacity:.5;
+  background:repeating-radial-gradient(circle at 50% calc(50% - 80px),transparent 0 62px,var(--mm-edge) 62px 63px,transparent 63px 67px);
+  opacity:.37;
 }
-
 .mm-load-card{
   position:relative;z-index:2;
-  width:min(520px,calc(100vw - 56px));
-  padding:38px 40px 30px;
-  border-radius:30px;text-align:center;
-  /* 亚克力四要素 */
-  background:var(--glass);
-  border:1px solid var(--bd);
-  box-shadow:var(--shadow),inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(var(--blur)) saturate(1.45);
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.45);
+  width:min(420px,calc(100vw - 56px));
+  padding:18px 28px;text-align:center;
+  transition:opacity .26s,transform .35s var(--ease);
 }
-@supports not ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){
-  .mm-load-card{background:var(--glass-solid)}
-}
-
-/* —— 圆环 + 声波：一个 SVG 都不加，纯 CSS 同心圆 + 旋转 —— */
 .mm-load-orbit{
-  position:relative;width:118px;height:118px;margin:0 auto 22px;
+  position:relative;width:142px;height:142px;margin:0 auto 28px;
+  background:var(--mm-lacquer);border-radius:50%;
+  box-shadow:0 18px 42px #3d21354a,0 0 0 1px #fff8;
 }
+.mm-load-orbit:before{
+  content:"";position:absolute;inset:28%;border-radius:50%;background:var(--bg);
+}
+.mm-sleeve{
+  position:absolute;inset:-10px;border:1px solid var(--mm-edge);border-radius:50%;
+  box-shadow:0 0 0 4px var(--bg),0 0 0 5px var(--mm-edge);
+}
+.mm-sleeve:after{content:"✦";position:absolute;right:-8px;top:-8px;font-size:31px;color:var(--mm-pink)}
+.mm-load.done .mm-load-card{transform:translateY(-14px) scale(1.05);opacity:0}
+.mm-load:not(.on) *,.mm-load.done *,.mm-load:not(.on) *:after,.mm-load.done *:after{
+  animation-play-state:paused!important;
+}
+.mm-load.leaving .mm-load-card{opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  .mm-load.on:not(.leaving):not(.done) .mm-load-orbit {animation:mmLacquerIn .63s var(--ease) both}
+  .mm-load.on:not(.leaving):not(.done) .mm-load-title {animation:mmSlideIn .46s var(--ease) .08s both}
+}
+@keyframes mmLacquerIn{from{opacity:0;transform:translateY(22px) rotate(-45deg) scale(.72)}}
+@keyframes mmSlideIn{from{opacity:0;transform:translateY(16px)}}
 .mm-load-orbit i{
   position:absolute;inset:0;border-radius:50%;
   border:1.5px solid transparent;
@@ -222,10 +245,9 @@
   position:fixed;inset:0;z-index:400;
   display:none;
   overflow:hidden;
-  background:var(--bg);
   /* 入场：整块淡入 + 轻微推进，不做 transform-origin 位移 */
   opacity:0;
-  transition:opacity .6s var(--ease);
+  transition:opacity .4s var(--ease);
 }
 .mm-scene.open{display:block}
 .mm-scene.on{opacity:1}
@@ -233,56 +255,38 @@
 .mm-scene.closing{opacity:0;transition-duration:.3s}
 
 /* —— 纵深：三层同心柔光，越靠中心越亮 —— */
-.mm-depth{position:absolute;inset:0;pointer-events:none}
-.mm-depth i{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);border-radius:50%}
-.mm-depth i:nth-child(1){
-  width:min(120vw,1500px);height:min(120vw,1500px);
-  background:radial-gradient(circle,var(--accent-soft),transparent 62%);
+/* Fine concentric tracks use the exact centre and radii of the record fan. */
+.mm-depth{
+  position:absolute;left:var(--mm-cx);top:var(--mm-cy);pointer-events:none;
+  width:calc(var(--mm-rx) * 2);height:calc(var(--mm-ry) * 2);
+  transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--mm-edge);
 }
-.mm-depth i:nth-child(2){
-  width:min(72vw,900px);height:min(72vw,900px);
-  background:radial-gradient(circle,var(--accent-soft),transparent 66%);
-  filter:blur(6px);
+.mm-depth i,.mm-depth:before,.mm-depth:after{
+  content:"";position:absolute;border:1px solid var(--mm-edge);border-radius:50%;inset:8%;
 }
-.mm-depth i:nth-child(3){
-  width:min(34vw,420px);height:min(34vw,420px);
-  background:radial-gradient(circle,rgba(255,255,255,.5),transparent 70%);
-  filter:blur(14px);
-}
-/* 中心那层「亮斑」是全站唯一对背景亮度有实质影响的写死白色，
-   日间的 .5 在夜间会变成一块发灰的白饼，所以必须压到 .13。
-   这一条是**有意保留**的主题特例（不是漏改）。 */
-body.night .mm-depth i:nth-child(3){
-  background:radial-gradient(circle,rgba(255,255,255,.13),transparent 70%);
-}
-
-/* —— 地面：一条透视网格，铺在最下层 —— */
+.mm-depth i:nth-child(2){inset:-16%;opacity:.67}
+.mm-depth i:nth-child(3){inset:-17%;opacity:.44}
+.mm-depth:before{inset:-32%;opacity:.45}
+.mm-depth:after{inset:16%;border-style:dashed;opacity:.6}
 .mm-floor{
-  position:absolute;left:50%;bottom:0;width:190%;height:52%;
-  transform:translateX(-50%) perspective(520px) rotateX(66deg);
-  transform-origin:50% 100%;
-  background-image:
-    linear-gradient(var(--ring) 1px,transparent 1px),
-    linear-gradient(90deg,var(--ring) 1px,transparent 1px);
-  background-size:64px 64px;
-  mask-image:linear-gradient(transparent,transparent 18%,#000 68%,#000);
-  -webkit-mask-image:linear-gradient(transparent,transparent 18%,#000 68%,#000);
-  opacity:.55;pointer-events:none;
+  position:absolute;left:var(--mm-axis);top:var(--mm-cy);
+  width:calc(var(--mm-size) * 1.31);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:var(--mm-veil);border:1px solid color-mix(in srgb,var(--mm-pink) 40%,transparent);
+  box-shadow:0 0 0 4px var(--mm-paper),0 0 0 5px var(--mm-edge);
 }
-body.night .mm-floor{opacity:.3}
-
-/* —— 陈列区：唱片的定位容器 ——
-   ⚠️ 第六轮**删掉了这一层上的视差 transform**（--mm-px-pos / --mm-py-pos）：
-      视差是「鼠标一动，整块画布按景深平移」，那是自由摆位时代的语言；
-      现在左边是一台**导航器**（扇形），鼠标的职责变成了滚轮选曲 ——
-      再让整个扇面跟着指针漂移，就变成「导航器在抖」，而且会让
-      「选中那张不压到右侧面板」这条几何不变量随鼠标位置失效。
-   ⚠️ z-index:1 是**必须的**：它给这一层建一个层叠上下文，把唱片之间的
-      大小上下关系关在自己家里。否则唱片的内联 z-index（100 上下）
-      会跑到场景层去和 HUD(5) / 档案面板(20) 比大小 —— 症状是
-      「唱片盖住了右侧档案卡」「唱片压住了顶栏」，而单看唱片全是对的。
-   ⚠️ 也别把 will-change 加回来：这一层没有逐帧 transform，不需要常驻合成。 */
-.mm-stage{position:absolute;inset:0;z-index:1}
+.mm-dial{
+  position:absolute;left:var(--mm-cx);top:var(--mm-cy);
+  transform:translate(-50%,-50%);pointer-events:none;
+  color:var(--ink);font-family:Georgia,"Times New Roman",serif;
+}
+.mm-dial:before,.mm-dial:after{
+  content:"✦";position:absolute;left:50%;top:-38%;font-size:17px;color:var(--mm-pink);
+}
+.mm-dial:after{top:auto;bottom:-30%;font-size:11px;color:var(--mm-brass)}
+.mm-dial-index{font-size:clamp(54px,7vw,112px);font-weight:400;letter-spacing:-.055em;line-height:1}
+.mm-dial-label{position:absolute;right:104%;top:0;font:italic 22px Georgia,serif}
+.mm-stage{position:absolute;inset:0;z-index:1;touch-action:pan-x pinch-zoom;user-select:none}
 
 /* 一张唱片 = 一个按钮（点它 → 把它转到扇形中央并联动右侧档案；
    再点**当前这张**才播）。
@@ -325,7 +329,7 @@ body.night .mm-floor{opacity:.3}
   scale:var(--mm-scale,1);
   /* 纵深：越远越淡越糊（--mm-op / --mm-blur 由 JS 按 |offset| 插值写进来） */
   opacity:var(--mm-op,1);
-  filter:blur(var(--mm-blur,0px));
+  will-change:translate,scale,opacity;
   /* 上下层：--mm-z-data 是 JS 按 |offset| 写的**内联底值**，
      --mm-z-boost 是状态增量（hover / 焦点）—— 分两层是因为内联的
      自定义属性压得过样式表，写成 style.zIndex 的话状态规则就永远失效了。
@@ -334,8 +338,7 @@ body.night .mm-floor{opacity:.3}
   z-index:calc(var(--mm-z-data,1) + var(--mm-z-boost,0));
   border:0;padding:0;background:transparent;cursor:pointer;
   /* ⚠️ 只过渡 scale / rotate / opacity / filter，**绝不过渡 translate**（见上） */
-  transition:scale .34s var(--ease),rotate .34s var(--ease),
-             opacity .34s var(--ease),filter .34s var(--ease);
+  /* applyFan interpolates geometry and opacity together on each frame. */
   display:block;color:inherit;text-align:inherit;
   font:inherit;
 }
@@ -571,8 +574,6 @@ body.night .mm-floor{opacity:.3}
   text-align:center;padding:30px 34px;border-radius:26px;
   background:var(--glass);border:1px solid var(--bd);
   box-shadow:var(--shadow),inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(var(--blur));
-  -webkit-backdrop-filter:blur(var(--blur));
   max-width:min(460px,calc(100vw - 56px));
 }
 .mm-empty strong{display:block;font-size:19px;color:var(--ink);margin-bottom:8px}
@@ -619,8 +620,6 @@ body.night .mm-floor{opacity:.3}
   padding:9px 15px;border-radius:999px;
   background:var(--glass);border:1px solid var(--bd);
   box-shadow:inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(16px) saturate(1.4);
-  -webkit-backdrop-filter:blur(16px) saturate(1.4);
   font-size:10.5px;letter-spacing:.13em;color:var(--muted);
 }
 .mm-hud-stat b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -642,8 +641,6 @@ body.night .mm-floor{opacity:.3}
   height:42px;min-width:42px;padding:0 13px;border-radius:999px;
   background:var(--glass);border:1px solid var(--bd);
   box-shadow:0 10px 24px rgba(169,113,154,.16),inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(18px) saturate(1.45);
-  -webkit-backdrop-filter:blur(18px) saturate(1.45);
   /* ⚠️ 走 --muted 而不是写死的 #b083a3：五套主题下都能保证对比度，
      夜间 --muted 自动变浅（原来还专门写了 body.night 覆盖，现在不需要了）。 */
   color:var(--muted);font-size:12px;font-weight:900;cursor:pointer;
@@ -675,8 +672,6 @@ body.night .mm-floor{opacity:.3}
   padding:10px 20px;border-radius:999px;
   background:var(--glass);border:1px solid var(--bd);
   box-shadow:0 14px 30px rgba(150,90,130,.14),inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(18px) saturate(1.4);
-  -webkit-backdrop-filter:blur(18px) saturate(1.4);
   font-size:11px;color:var(--muted);white-space:nowrap;
 }
 .mm-foot kbd{
@@ -704,39 +699,25 @@ body.night .mm-floor{opacity:.3}
 .mm-scene.on .mm-hud,
 .mm-scene.on .mm-foot{animation:mmFadeUp .55s var(--ease) backwards}
 .mm-scene.on .mm-foot{animation-delay:.12s}
-.mm-scene.on .mm-disc{animation:mmDiscIn .6s var(--ease) backwards;
-  animation-delay:calc(var(--mm-i,0) * 70ms + 120ms)}
-@keyframes mmFadeUp{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
-/* to 帧省略 opacity / filter —— 让元素回到自己的基础值（--mm-op / --mm-blur），
-   避免动画在声明层「赢过」元素的纵深设置。 */
-@keyframes mmDiscIn{
-  from{opacity:0;filter:blur(9px)}
-}
+@keyframes mmFadeUp{from{opacity:0;transform:translateY(-12px)}}
 .mm-scene.on .mm-foot{animation-name:mmFadeUpFoot}
 @keyframes mmFadeUpFoot{from{opacity:0;transform:translateX(-50%) translateY(14px)}}
-
-/* ============================================================
-   F. 「小窝淡出」—— 进博物馆时把下面的小窝让开
-   ------------------------------------------------------------
-   ⚠️⚠️ 这里是全站最容易犯的错误，说清楚：
-   绝对**不能**给 .app 或它的任何祖先加 filter / transform /
-   opacity≠1 —— 那会让它成为 position:fixed 后代的包含块，
-   侧栏、悬浮播放器、歌词栏会瞬间被推出首屏（历史上踩过，
-   症状是「按钮组跑到 bottom:2010px」）。
-   所以淡出走的是**改子元素**：只给 .side-rail 和 .content 加
-   filter + opacity，.app 自己保持 opacity:1、无 filter。
-   （body 上也没有 transform/filter —— #mmLoad / #mmScene 是它的
-   直接子元素，一旦给 body 加 filter，它们的 position:fixed 同样会失效。）
-   ============================================================ */
-body.museum-open .side-rail,
-body.museum-open .content{
-  filter:blur(9px) saturate(.7);
-  opacity:.28;
-  transition:filter .42s var(--ease),opacity .42s var(--ease);
-  pointer-events:none;          /* 别让人隔着场景点到下面的卡片 */
+@media (prefers-reduced-motion:no-preference){
+  .mm-scene.on .mm-stage{
+    transform-origin:var(--mm-cx) var(--mm-cy);
+    animation:mmDiscIn .69s cubic-bezier(.19,.81,.17,1) backwards;
+  }
+  .mm-scene.on .mm-archive{animation:mmSlideIn .53s var(--ease) .07s backwards}
+  .mm-scene.on .mm-detail{animation:mmSideIn .57s var(--ease) .10s backwards}
 }
-/* 日常状态也要有过渡，退出时才能平滑回来 */
-.side-rail,.content{transition:filter .42s var(--ease),opacity .42s var(--ease)}
+@keyframes mmDiscIn{from{opacity:.28;transform:rotate(-18deg) scale(.82)}}
+@keyframes mmSideIn{from{opacity:0;translate:36px 0}}
+
+/* The full-viewport museum is opaque. Stop painting the fixed scene underneath
+   and leave the app's positioning context and scroll position intact. */
+body.museum-open :is(.side-rail,.content){pointer-events:none}
+body.museum-open:has(#mmScene.on) #app{visibility:hidden}
+html.v4 body.museum-open:has(#mmScene.on) .scene{display:none}
 body.museum-open #floatingPlayer{
   /* 播放器是「还在播」的证据，留一点可见度（不模糊整块，
      只降一点不透明度），让人知道音乐没断 */
@@ -868,8 +849,6 @@ body.museum-open{overflow:hidden}
   padding:18px 22px 20px;border-radius:26px;
   background:var(--glass);border:1px solid var(--bd);
   box-shadow:inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(var(--blur)) saturate(1.4);
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.4);
   overflow:hidden;
   /* 第十轮：LIVE↔BROWSE 的淡出（opacity/blur/translateY + visibility 延迟隐藏）。
      visibility 的过渡按规范是「visible→hidden 在末尾翻、hidden→visible 立即翻」，
@@ -918,8 +897,8 @@ body.museum-open{overflow:hidden}
 }
 /* 远近三档：越远越小、越淡、越糊（需求第六条）。
    ⚠️ 字号一律乘 --mm-lf（长行自动缩），字号与行高是两件事。 */
-.mm-lyr-line.d3{opacity:.26;font-size:calc(11px * var(--mm-lf,1));filter:blur(1.7px)}
-.mm-lyr-line.d2{opacity:.44;font-size:calc(11.5px * var(--mm-lf,1));filter:blur(1px)}
+.mm-lyr-line.d3{opacity:.26;font-size:calc(11px * var(--mm-lf,1));}
+.mm-lyr-line.d2{opacity:.44;font-size:calc(11.5px * var(--mm-lf,1));}
 .mm-lyr-line.d1{opacity:.68;font-size:calc(12.5px * var(--mm-lf,1))}
 /* 当前句：更亮 + 稍大 + 强调色 + 左侧一道 accent 竖条 +
    沿时间铺开的擦除（--mm-lyr-p 由 rAF 写，需求第六条点名的 wipe）。 */
@@ -968,11 +947,9 @@ body.museum-open{overflow:hidden}
   background:var(--glass);
   border:1px solid var(--bd);
   box-shadow:0 40px 90px rgba(90,40,80,.28),inset 0 1px 0 var(--hi);
-  backdrop-filter:blur(var(--blur)) saturate(1.5);
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);
   /* 入场：fade + translateY + blur（需求第七条点名要这三样） */
   transform:translateY(22px) scale(.985);
-  filter:blur(7px);
+
   opacity:0;
   transition:transform .58s var(--ease),filter .58s var(--ease),opacity .52s var(--ease);
 }
@@ -1188,64 +1165,8 @@ body.night .mm-detail-play.is-blocked{background:var(--glass);color:var(--ink)}
    ⚠️ 歌词是「淡出」不是 display:none：摘出网格成绝对定位、落在原处，
       靠 opacity/blur/translateY 过渡，回到 LIVE 时立刻恢复（歌词数据不重建）。
    ============================================================ */
-.mm-detail[data-mode="browse"]{grid-template-rows:minmax(0,1fr)}
-.mm-detail[data-mode="browse"] .mm-archive{align-self:center}
-.mm-detail[data-mode="browse"] .mm-archive-progress{
-  max-height:0;margin-top:0;opacity:0;pointer-events:none;
-}
-.mm-detail[data-mode="browse"] .mm-lyrics{
-  position:absolute;left:0;right:0;bottom:0;
-  width:auto;max-width:1000px;margin:0 auto;
-  opacity:0;filter:blur(8px);transform:translateY(16px);
-  visibility:hidden;pointer-events:none;
-}
-/* 大封面在上、文字在下（同一节点 + 状态类，不建第二张封面） */
-.mm-detail[data-mode="browse"] .mm-archive-head{
-  grid-template-columns:1fr;gap:18px;
-  justify-items:center;text-align:center;
-}
-.mm-detail[data-mode="browse"] .mm-archive-art{
-  width:clamp(180px,26vw,280px);justify-self:center;
-}
-.mm-detail[data-mode="browse"] .mm-detail-meta{
-  max-width:340px;margin-left:auto;margin-right:auto;
-}
-.mm-detail[data-mode="browse"] .mm-detail-tags{justify-content:center}
-.mm-detail[data-mode="browse"] .mm-detail-acts{justify-content:center}
-.mm-detail[data-mode="browse"] .mm-detail-desc{text-align:center}
-
-/* ============================================================
-   G1b. 内容切换（需求第二 / 九条）—— **只有内部内容**动
-   ------------------------------------------------------------
-   面板本体只在「展开 / 收起」时从右侧滑入一次；滚轮换歌时不许整块飞走
-   再飞回来（那正是用户点名的「整个页面一直左右飞」）。
-   所以两段动画各自挂在**内容**上：
-     .mm-detail-body  档案内容：纵向（它是一列）
-     .mm-lyr-view     歌词内容：横向（它是一条带）
-   ⚠️ keyframes 只用到 translate + filter + opacity（需求第二条点名的三样），
-      且用 both 填充 —— 动画没跑完 / animationend 不派发时也停在最终态
-      （铁律 2：最终可见状态不能只挂在动画回调上）。
-   ============================================================ */
-.mm-detail-body.swap-y-fwd{animation:mmSwapY .46s var(--ease) both}
-.mm-detail-body.swap-y-back{animation:mmSwapYBack .46s var(--ease) both}
-.mm-lyr-view.swap-x-fwd{animation:mmSwapX .46s var(--ease) both}
-.mm-lyr-view.swap-x-back{animation:mmSwapXBack .46s var(--ease) both}
-@keyframes mmSwapY{
-  from{opacity:0;translate:0 18px;filter:blur(6px)}
-  to{opacity:1;translate:0 0;filter:blur(0)}
-}
-@keyframes mmSwapYBack{
-  from{opacity:0;translate:0 -18px;filter:blur(6px)}
-  to{opacity:1;translate:0 0;filter:blur(0)}
-}
-@keyframes mmSwapX{
-  from{opacity:0;translate:22px 0;filter:blur(6px)}
-  to{opacity:1;translate:0 0;filter:blur(0)}
-}
-@keyframes mmSwapXBack{
-  from{opacity:0;translate:-22px 0;filter:blur(6px)}
-  to{opacity:1;translate:0 0;filter:blur(0)}
-}
+.mm-detail[data-mode="browse"] .mm-archive-progress{display:none}
+.mm-detail .mm-lyrics[hidden],.mm-detail .mm-shelf[hidden]{display:none}
 
 /* —— 焦点提示（需求十一）——
    滚轮只浏览不出声，但焦点那张要给一点「点我播放」的暗示。
@@ -1411,3 +1332,171 @@ body.reduce-motion .mm-archive-progress{transition:none}
 
 /* RH-03: readable small labels on both light and night museum surfaces. */
 .mm-exit .mm-exit-txt,.mm-lyrics-kicker,.mm-lyr-empty-s{color:var(--ink)}
+
+/* Record series. Keep highlights fixed on the sleeve while the label spins. */
+.mm-disc-plate{background:var(--mm-lacquer)}
+.mm-disc-art{inset:19%;width:62%;height:62%;border:1px solid #fff5}
+.mm-disc .mm-disc-plate,.mm-disc.is-current .mm-disc-plate{
+  box-shadow:0 12px 26px #2414333b,inset 0 1px 1px #ffffff78,0 0 0 1px #110c21cc;
+}
+.mm-disc.sel .mm-disc-plate,.mm-disc:is(:hover,:focus-visible) .mm-disc-plate{
+  box-shadow:0 16px 35px #24143347,0 0 0 1px #251939,0 0 0 3px var(--mm-paper);
+}
+.mm-disc-cue{bottom:8%;padding:3px 9px;font-size:8px;letter-spacing:.12em;z-index:1}
+.mm-hud{padding-inline:clamp(24px,3.5vw,74px)}
+.mm-hud-brand b{font-size:17px;letter-spacing:.05em}
+.mm-hud-brand small{font-size:9px}
+.mm-hud-ring{width:42px;height:42px;background:var(--mm-lacquer);border:0}
+.mm-hud-ring i{background:var(--accent-primary);border:5px solid var(--bg);width:18px;height:18px;animation:none}
+.mm-hud-stat{background:transparent;box-shadow:none;border:0;letter-spacing:.2em;color:var(--ink)}
+.mm-exit .mm-exit-txt{max-width:none;opacity:1;margin-left:6px}
+.mm-exit{background:var(--mm-paper);padding:0 16px 0 12px;color:var(--ink)}
+.mm-foot{
+  padding:0;gap:14px;border:0;box-shadow:none;background:transparent;
+  font-size:12px;color:var(--ink);
+}
+.mm-foot span:nth-of-type(2){display:none}
+.mm-foot kbd{background:var(--mm-paper)}
+.mm-flip{display:flex;gap:6px}
+.mm-flip-btn{
+  width:40px;height:40px;display:grid;place-items:center;
+  color:var(--ink);border:1px solid var(--mm-edge);
+  box-shadow:inset 0 1px 0 var(--hi);background:var(--mm-paper);
+  border-radius:50%;cursor:pointer;transition:transform .2s var(--ease),background .25s;
+}
+.mm-flip-btn:before{content:"";width:9px;height:9px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateY(2px) rotate(-45deg)}
+.mm-flip-btn:last-child:before{transform:translateY(-2px) rotate(135deg)}
+.mm-flip-btn:hover{transform:translateY(-2px);background:var(--glass-h)}
+.mm-flip-btn:active{transform:scale(.95)}
+.mm-no-records :is(.mm-foot,.mm-floor,.mm-depth){display:none}
+
+/* Album sleeve, liner notes and track list share a constant grid while browsing. */
+.mm-detail{right:clamp(24px,4vw,90px);gap:14px;grid-template-rows:minmax(0,auto) minmax(150px,1fr)}
+.mm-detail-card,.mm-lyrics,.mm-shelf{
+  background:var(--mm-paper);
+  border:1px solid var(--bd);border-radius:27px;
+  box-shadow:0 18px 45px rgba(95,47,83,.09),inset 0 1px 0 var(--hi);
+  width:100%;max-width:900px;
+}
+.mm-detail-card{padding:clamp(20px,2vw,34px);scrollbar-width:thin}
+.mm-detail-x{z-index:2;top:12px;right:12px;width:36px;height:36px}
+.mm-detail-body{
+  display:grid;align-items:center;min-width:0;
+  grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:14px;
+}
+.mm-detail-body > *{margin-block:0;grid-column:1/-1}
+.mm-archive-head{padding-right:36px;gap:clamp(20px,2.1vw,36px)}
+.mm-archive-art{
+  width:clamp(110px,min(12vw,18vh),198px);border-radius:12px;
+  box-shadow:0 8px 20px #3d234631,0 0 0 4px var(--mm-paper);
+  transition:none;
+}
+.mm-archive-art:before{
+  content:"";inset:0;position:absolute;
+  background:linear-gradient(90deg,#2f172944,#fff3 2%,#2f172933 3%,transparent 5%);pointer-events:none;
+}
+.mm-detail-kicker{letter-spacing:.22em;color:var(--mm-pink)}
+.mm-detail-title{font-size:clamp(22px,2.2vw,38px);letter-spacing:-.035em;line-height:1.25}
+.mm-detail-artist{font-size:14px;font-weight:500;color:var(--ink)}
+.mm-detail-meta:not(.mm-detail-meta-extra){
+  grid-column:1;grid-template-columns:auto auto auto auto;align-items:center;
+  justify-content:start;gap:8px;min-width:0;font-size:12px;
+}
+.mm-detail-meta dt:nth-of-type(2){margin-inline-start:12px}
+.mm-detail-meta dt{font-size:10px;letter-spacing:.12em}
+.mm-detail-extra,.mm-detail-desc,.mm-detail-tags{order:1}
+.mm-detail-desc[hidden]{display:none}
+.mm-detail-acts{grid-column:2;justify-content:end}
+.mm-detail-play{font-size:13px;background:var(--ink);color:var(--bg);box-shadow:none;padding:12px 19px}
+.mm-detail-play:hover{background:var(--mm-pink);color:var(--ink);box-shadow:none}
+.mm-archive-progress{border-top:1px solid var(--mm-edge);padding-top:12px}
+.mm-prog-bar{background:var(--mm-edge)}
+.mm-prog-play{color:var(--ink)}
+.mm-shelf{
+  min-height:0;display:flex;flex-direction:column;
+  padding:20px clamp(16px,2vw,34px);overflow:hidden;
+}
+.mm-shelf-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:1px solid var(--mm-edge)}
+.mm-shelf-title{font-size:14px;font-weight:800;letter-spacing:.06em;color:var(--ink)}
+.mm-shelf-status{font-size:11px;letter-spacing:.04em;color:var(--muted)}
+.mm-shelf-rows{
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;
+  align-content:start;padding-block:10px 3px;
+}
+.mm-shelf-row{
+  padding:10px 12px;border:0;border-radius:14px;cursor:pointer;
+  display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 10px;
+  justify-items:start;align-items:center;text-align:left;background:none;color:var(--ink);
+  transition:background-color .2s,transform .24s var(--ease);
+}
+.mm-shelf-row[aria-current]{background:var(--mm-veil);box-shadow:inset 0 0 0 1px var(--mm-edge)}
+.mm-shelf-row:hover{background:var(--glass-h);transform:translateY(-2px)}
+.mm-shelf-row:focus-visible{outline:2px solid var(--mm-pink);outline-offset:-2px}
+.mm-track-no{grid-row:1 / span 2;align-self:center;justify-self:start;color:var(--muted);font:italic 16px Georgia,serif}
+.mm-shelf-row[aria-current] .mm-track-no{color:var(--mm-pink)}
+.mm-track-title,.mm-track-artist{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.mm-track-title{font-size:14px;font-weight:700}
+.mm-track-artist{font-size:11.5px;color:var(--muted)}
+.mm-lyrics-kicker{font-weight:800}
+.mm-lyr-view{min-height:0}
+
+@media(min-width:901px) and (max-width:1080px){
+  .mm-detail{right:20px}
+  .mm-detail-meta dt:nth-of-type(2){margin-inline-start:0}
+  .mm-dial-index{font-size:50px}
+  .mm-foot span:last-child{display:none}
+}
+@media(max-width:900px){
+  .mm-detail{left:15px;right:15px;gap:10px;overflow-y:auto;overscroll-behavior:contain;grid-template-rows:max-content minmax(136px,1fr)}
+  .mm-hud{padding:12px 19px}
+  .mm-hud-brand b{font-size:15px}
+  .mm-hud-ring,.mm-exit{height:36px}
+  .mm-hud-ring{width:36px}
+  .mm-hud-brand small{display:block;font-size:8px}
+  .mm-detail-card,.mm-lyrics,.mm-shelf{border-radius:21px;padding:16px}
+  .mm-detail-body{row-gap:9px}
+  .mm-archive-head{grid-template-columns:auto minmax(0,1fr);gap:15px}
+  .mm-archive-art{display:block;width:clamp(65px,12vw,90px);border-radius:9px}
+  .mm-detail-kicker,.mm-detail-title,.mm-detail-artist{text-align:left}
+  .mm-detail-kicker{font-size:8px;letter-spacing:.16em}
+  .mm-detail-title{font-size:clamp(17px,3vw,21px);margin-block:4px}
+  .mm-detail-artist{font-size:12px;margin-top:4px}
+  .mm-detail-x{right:6px;top:7px;width:35px;height:35px}
+  .mm-detail-play{width:auto;font-size:12px;padding:10px 14px;min-height:40px}
+  .mm-detail-meta:not(.mm-detail-meta-extra){margin:0;gap:4px 7px;font-size:11px}
+  .mm-detail-meta dt{font-size:9px;letter-spacing:.07em}
+  .mm-archive-progress{padding-top:8px}
+  .mm-shelf{min-height:174px;padding-block:12px;overflow:visible}
+  .mm-shelf-head{padding-bottom:8px}
+  .mm-shelf-rows{padding-block:5px;overflow:visible}
+  .mm-shelf-row{padding:8px;grid-template-columns:18px minmax(0,1fr);column-gap:6px}
+  .mm-track-title{font-size:12px}
+  .mm-track-artist{font-size:10px}
+  .mm-foot{gap:10px;font-size:11px}
+  .mm-foot span:last-child{display:none}
+  .mm-dial-index{font-size:44px}
+  .mm-dial-label{font-size:14px}
+  .mm-disc-cue{font-size:7px;letter-spacing:.07em;padding:3px 6px}
+}
+@media(max-width:560px){
+  .mm-detail{left:10px;right:10px}
+  .mm-detail-meta:not(.mm-detail-meta-extra){grid-template-columns:auto 1fr;gap:0 7px}
+  .mm-detail-meta dt:nth-of-type(2){margin-inline-start:0}
+  .mm-shelf-rows{grid-template-columns:minmax(0,1fr);gap:2px}
+  .mm-shelf-row{grid-template-columns:18px minmax(0,1fr) minmax(0,29%);min-height:42px}
+  .mm-track-artist{justify-self:end}
+  .mm-dial-index{font-size:35px}
+  .mm-dial:before,.mm-dial:after{font-size:10px}
+  .mm-floor{display:block}
+}
+@media(max-height:520px){
+  .mm-load-orbit{width:84px;height:84px;margin-bottom:15px}
+  .mm-load-en,.mm-load-kicker{display:none}
+  .mm-hud{padding-block:5px}
+  .mm-hud-ring,.mm-exit{height:33px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mm-load,.mm-scene,.mm-load *,.mm-scene *{animation:none!important;transition:none!important}
+}
+body.reduce-motion :is(.mm-load,.mm-scene, .mm-load *, .mm-scene *){animation:none!important;transition:none!important}

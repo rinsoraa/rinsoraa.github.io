@@ -364,23 +364,76 @@ html[data-pre-section="moments"] #moments{display:block}
    RH-03 FU1: article z-index:60 covers background controls.
    Shared audio remains outside this modal and continues playing. */
 .spa-post{
-  position:fixed;inset:0;z-index:60;overflow:hidden;
+  --post-bar:calc(64px + env(safe-area-inset-top));
+  position:fixed;inset:0;z-index:60;overflow:hidden;isolation:isolate;
   background:var(--bg);
-  opacity:0;transition:opacity .3s var(--ease);
+  background:
+    radial-gradient(ellipse at 0 18%,color-mix(in srgb,var(--peach) 24%,transparent),transparent 43%),
+    radial-gradient(ellipse at 95% 72%,color-mix(in srgb,var(--lav) 29%,transparent),transparent 47%),var(--bg);
 }
 .spa-post[hidden]{display:none}
-.spa-post.on{opacity:1}
-/* 装饰层跟着浮层走，别再用 fixed 逃到视口上去 */
-.spa-post .bg-decor{position:absolute}
-/* 滚动交给内层：这样 .bg-decor 不会跟着内容滚走 */
-.spa-post-view{position:absolute;inset:64px 0 0;z-index:1;overflow-y:auto;overscroll-behavior:contain}
-/* RH-03 FU1: scoped article chrome; audio keeps playing behind the modal. */
-.spa-post-bar{position:absolute;inset:0 0 auto;z-index:2;min-height:64px;padding:8px max(16px,env(safe-area-inset-right));display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--bg);border-bottom:1px solid var(--ring)}
-.spa-post-bar h2{font-size:15px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.spa-post-bar button{flex-shrink:0;min-height:44px;padding:8px 16px;border:1px solid var(--ring);border-radius:14px;background:var(--glass-solid);color:var(--ink);font:inherit;cursor:pointer}
-.spa-post-status{font-size:12px;color:var(--ink);max-width:880px;margin:12px auto;padding:0 20px}
-.spa-post-error{max-width:880px;margin:24px auto;padding:0 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.spa-post .bg-decor{position:absolute;filter:none;background:radial-gradient(var(--ring) .65px,transparent .85px) 0 0/20px 20px;opacity:.52}
+.spa-post .bg-decor>*{display:none}
+.spa-post-view{position:absolute;inset:var(--post-bar) 0 0;z-index:1;overflow-y:auto;overscroll-behavior:contain}
+.spa-post-bar{
+  position:absolute;inset:0 0 auto;z-index:2;height:var(--post-bar);
+  padding:env(safe-area-inset-top) max(env(safe-area-inset-right),3vw) 0 max(env(safe-area-inset-left),3vw);
+  display:grid;grid-template-columns:1fr minmax(0,2fr) 1fr;gap:10px;align-items:center;
+  background:var(--glass-solid);border-bottom:1px solid var(--ring);
+}
+.spa-post-bar::before,.spa-post-bar h2{
+  grid-area:1 / 2;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:opacity .22s,transform .32s var(--ease);
+}
+.spa-post-bar::before{content:"RINSORA   ✦   JOURNAL";white-space:pre;font-size:11px;font-weight:800;letter-spacing:.21em}
+.spa-post-bar h2{font-size:14px;margin:0;opacity:0;transform:translateY(6px)}
+.post-reading .spa-post-bar::before{opacity:0;transform:translateY(-6px)}
+.post-reading .spa-post-bar h2{opacity:1;transform:none}
+.spa-post-bar::after{
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;pointer-events:none;
+  transform:scaleX(var(--read,0));transform-origin:left;
+  background:linear-gradient(90deg,var(--peach),var(--pink) 65%,var(--lav));
+}
+.spa-post-bar button{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  height:44px;min-width:44px;padding:0 12px;border:1px solid transparent;border-radius:14px;
+  background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+  transition:background .2s,border-color .2s;
+}
+.spa-post-bar button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);border-color:var(--ring)}
+#spaPostClose{justify-self:start;white-space:nowrap}
+#spaPostClose::before{content:"←";font:20px/1 system-ui;transition:transform .25s var(--ease)}
+#spaPostClose:hover::before{transform:translateX(-3px)}
+.post-tools{display:flex;gap:14px;justify-self:end;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+#postType{font:600 19px/1 Georgia,serif;padding:0}
+/* Keep the live announcement in the accessibility tree, not in the reading flow. */
+.spa-post-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#spaPostBody[aria-busy=true]::before{
+  content:"";display:block;width:min(740px,86%);height:218px;margin:84px auto;
+  border-radius:8px;opacity:0;
+  background:linear-gradient(var(--ring) 0 0) 0 0/26% 12px no-repeat,
+    linear-gradient(var(--ring) 0 0) 0 38px/85% 34px no-repeat,
+    repeating-linear-gradient(transparent 0 20px,var(--ring) 20px 32px) 0 112px/100% 100px no-repeat;
+  animation:post-wait .8s .14s ease-in-out infinite alternate;
+}
+.spa-post-error{max-width:720px;margin:10vh auto;padding:24px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 .spa-post-error p{flex-basis:100%}
+@keyframes post-wait{from{opacity:.2}to{opacity:.72}}
+@keyframes post-arrive{from{opacity:0}}
+@keyframes post-return{to{opacity:0;transform:translate3d(0,18px,0) scale(.985)}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) .spa-post.on{animation:post-arrive .36s var(--ease)}
+  /* [hidden] normally wins globally. Only this inert exiting sheet can still paint. */
+  .spa-post.post-return[hidden]{display:block!important;pointer-events:none;animation:post-return .24s ease-in both}
+}
+@media(max-width:640px){
+  .spa-post{--post-bar:calc(56px + env(safe-area-inset-top))}
+  .spa-post-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+  .spa-post-bar::before{content:"RINSORA";font-size:10px}
+  .spa-post-bar h2{font-size:12px}
+  .post-tools{gap:6px;font-size:11px}
+  #spaPostClose{gap:5px;padding:0 4px;font-size:13px}
+}
 body.spa-post-open{overflow:hidden}
 body.spa-post-open #floatingPlayer{z-index:45}
 body.spa-post-open .lyricbar{z-index:46}
@@ -812,7 +865,7 @@ body.night .pt-link:hover .pt-go{background:rgba(255,255,255,.2);color:#f7b8d4}
   opacity:0;transform:translateY(60px);pointer-events:none;
   transition:opacity .72s var(--ease),transform .82s var(--ease),bottom .45s var(--ease);
 }
-#floatingPlayer.visible{opacity:1;transform:none;pointer-events:auto}
+#floatingPlayer.visible{opacity:1;transform:none;pointer-events:none}
 #floatingPlayer:not(.visible) .mp-shell{pointer-events:none}
 /* 歌词栏改成右下角那条小长方形之后，两者已经互不重叠（歌词栏右边缘
    固定给它让出 446px），所以桌面端播放器不必再向上挪。
@@ -1440,7 +1493,7 @@ html:is(.night,[data-theme="night"]) .settings-panel .set-tab.active{color:#fff1
 /* RH-03 FU3A: on narrow screens reserve the fixed navigation touch area.
    The lyric rail lives outside .app's stacking context: its z-index cannot
    be compared directly with .mobile-nav inside .app. */
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .mobile-nav { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
   body.lyrics-on .lyricbar {
     bottom: var(--mobile-nav-reserve, calc(98px + env(safe-area-inset-bottom, 0px)));

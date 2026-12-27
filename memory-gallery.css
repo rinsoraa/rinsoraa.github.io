@@ -98,9 +98,6 @@ html.memory-preview .memory-book [hidden], html.memory-preview .memory-dialog [h
   html.memory-preview .memory-empty button { grid-column: 1 / -1; }
 }
 
-/* Keep the parsed direct Moments navigation at its final four-column geometry. */
-@media(max-width:860px) { html.memory-preview:is([data-pre-section="moments"], :has(#moments.active)) .mobile-nav { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-
 /* A direct section anchor must include the existing header above the album.
    Scroll margin changes the anchor target, not layout height or clipping. */
 html.memory-preview #moments { scroll-margin-block-start: 100svh; }

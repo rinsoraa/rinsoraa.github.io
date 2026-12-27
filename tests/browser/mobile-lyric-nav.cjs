@@ -14,7 +14,13 @@ if(!process.argv.includes('--worker')){require('./harness.cjs').freshOutput(OUT)
  const save=()=>fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify(row,null,2));const bound=(promise,ms,label)=>{let t;return Promise.race([promise,new Promise((_,reject)=>t=setTimeout(()=>reject(Error(label)),ms))]).finally(()=>clearTimeout(t));};
  async function snap(label){const s=await p.evaluate(()=>{const rect=e=>e?.getBoundingClientRect().toJSON(),nav=document.querySelector('.mobile-nav'),n=nav.querySelector('[data-target=projects]'),r=n.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{at:performance.now(),page:RinsoraHome.AppState.currentPage,hash:location.hash,focus:document.activeElement.id||document.activeElement.tagName,body:document.body.className,y:scrollY,nav:rect(nav),button:rect(n),hit:hit?.outerHTML.slice(0,260),lyric:rect(lyricbar),lyricStyle:{pointer:getComputedStyle(lyricbar).pointerEvents,opacity:getComputedStyle(lyricbar).opacity},player:rect(floatingPlayer),pinned:floatingPlayer.classList.contains('pinned'),shell:rect(floatingPlayer.querySelector('.mp-shell')),reserve:document.documentElement.style.getPropertyValue('--mobile-nav-reserve'),navBottom:getComputedStyle(nav).bottom,audio:{same:audio===window.__savedAudio,count:document.querySelectorAll('audio').length,paused:audio.paused,time:audio.currentTime,index:RinsoraMusic.getState().index},pointer:{hoverNone:matchMedia('(hover:none)').matches,maxTouchPoints:navigator.maxTouchPoints},events:window.__touchEvents,overflow:document.documentElement.scrollWidth>innerWidth};});row.states.push({label,...s});return s;}
  async function tap(selector,label){await H.touch(p,selector,label,row.inputs);}
- async function disc(label){await tap('#floatingPlayer .mp-disc',label);}
+ async function disc(label){
+  // A pending width transition can stay at the expanded position for several
+  // frames, then move the disc away between hit testing and the native tap.
+  await p.waitForFunction(()=>!floatingPlayer.querySelector('.mp-shell').getAnimations()
+    .some(a=>a.transitionProperty==='width'&&(a.pending||a.playState==='running')));
+  await tap('#floatingPlayer .mp-disc',label);
+ }
  async function nav(page,label){await snap('before-'+label);await tap('.mobile-nav [data-target="'+page+'"]',label);await p.waitForFunction(page=>RinsoraHome.AppState.currentPage===page,page,{timeout:1500});const s=await snap(label);assert.equal(s.audio.count,1);assert(s.audio.same&&!s.audio.paused);assert(!s.overflow);return s;}
  async function separated(){await p.waitForFunction(()=>{const n=document.querySelector('.mobile-nav').getBoundingClientRect(),l=lyricbar.getBoundingClientRect();return l.bottom<=n.top-4;},null,{timeout:1500});const s=await snap('separated');assert(s.lyric.bottom<=s.nav.top-4);assert.equal(s.lyricStyle.pointer,'auto','Visible lyric interactions must remain enabled');}
  async function expand(){if(!await p.evaluate(()=>floatingPlayer.classList.contains('pinned')))await disc('expand');await p.waitForFunction(()=>floatingPlayer.classList.contains('pinned'));}
@@ -32,7 +38,19 @@ if(!process.argv.includes('--worker')){require('./harness.cjs').freshOutput(OUT)
    await tap('#floatingPlayer [data-act=next]','next');await p.waitForFunction(()=>RinsoraMusic.getState().index===2&&!audio.paused&&audio.currentTime>.1);await snap('next-real-track');
    await p.evaluate(()=>RinsoraHome.setNight(true));await nav('about','night-navigation');await separated();await p.emulateMedia({reducedMotion:'reduce'});await nav('projects','reduced-motion-navigation');await separated();
    await p.mouse.move(5,180);await p.mouse.wheel(0,600);await p.waitForFunction(()=>scrollY>0);await snap('page-wheel-scroll-under-touch-emulation');await nav('about','navigation-after-scroll');
-   await p.setViewportSize({width:height,height:width});await nav('projects','landscape-navigation');await separated();await p.setViewportSize({width,height});
+   await p.setViewportSize({width:height,height:width});
+   if(height>860){
+    // Tablet rotation switches to the desktop header. Tap its real control.
+    await tap('.top-links [data-target="projects"]','landscape-navigation');
+    await p.waitForFunction(()=>RinsoraHome.AppState.currentPage==='projects');
+    const landscape=await snap('landscape-navigation');
+    assert(landscape.audio.same&&!landscape.audio.paused&&landscape.audio.count===1);
+    assert(!landscape.overflow);
+    const header=await p.locator('.topbar').boundingBox();
+    assert(landscape.lyric.top>header.y+header.height);
+    assert.equal(landscape.lyricStyle.pointer,'auto');
+   }else{await nav('projects','landscape-navigation');await separated();}
+   await p.setViewportSize({width,height});
    await p.addStyleTag({content:'.mobile-nav{bottom:34px!important}'});await p.setViewportSize({width:width+1,height});await separated();const safe=await snap('simulated-safe-area');assert.equal(parseFloat(safe.navBottom),34);assert(safe.lyric.bottom<=safe.nav.top-4);
   }
   row.final=await snap('final');row.status='PASS';await p.screenshot({path:path.join(OUT,'final.png'),timeout:3000}).catch(e=>row.captureError=String(e));

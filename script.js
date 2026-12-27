@@ -79,7 +79,8 @@
   const PALETTES = ['candy', 'sunset', 'lilac', 'mint'];
 
   // 只暂停首页装饰，房间、展厅和文章各自管理自身交互。
-  const homeCovered = () => body.matches('.room-open,.museum-open,.spa-post-open');
+  const homeCovered = () => html.dataset.roomEntry === 'waiting' ||
+    body.matches('.room-open,.museum-open,.spa-post-open');
   let covered = homeCovered();
   const motionPaused = () => covered || document.hidden || reduceMotion();
 
@@ -422,84 +423,73 @@
   /* ============================================================
      navigateTo —— 唯一的分栏入口
      ------------------------------------------------------------
-     目标体验：旧内容先退出 → 转场 → 新内容进入。
-     实现上有三个必须守住的点：
-
-     ① 目标分栏的 .active 是**同步**写的。
-        回归装置（_v2.py / _shot.py）在切换后只等 60ms 就去读
-        .page-section.active 和几何，异步加类会让它们读到旧的。
-        所以「旧的退场」用 .leaving（position:absolute + 播放完就摘），
-        新分栏照常立刻上场 —— 视觉上是交叉淡出，语义上没有延迟。
-
-     ② 不排「队列」、也不上「锁」。
-        一开始写的是「转场期间锁 560ms，把后来的点击记进 pendingNav」，
-        结果是：连着点两下，第二下要等半秒多才动 —— 手感很差，
-        而且还会让回归里「切换 → 等 60ms → 量几何」全部读到旧分栏。
-        现在改成**立即重定向**：新的目标当场接手，把上一个正在退场的
-        收干净、preset 类重挂一次重启动画。连点 5 次也只是动画重播，
-        状态永远只有一份，不会错乱（这才是「防止状态错乱」的正解）。
-        真正防的不是「第二次点击」，而是「同一次转场被重入」——
-        那用下面那个自增 token 兜底：过期的定时器一律不再动 DOM。
-
-     ③ AppState.isTransitioning 仍然真实维护（对外可观察），
-        但只用来描述「动画还在播」，不用来拒绝导航。
+     切换时同步更新选中状态。动画只作用在栏目上，导航、播放器和浮层保留原位。
      ============================================================ */
   const TITLES = { about: '主页', blog: '博客 / 随笔', projects: '项目', moments: '碎碎念' };
   const LAB_PREVIEW = new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchParams(location.search).get('lab') === '1';
   const MEMORY_PREVIEW = new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchParams(location.search).get('memory') === '1';
   const WIDTHS = { about: 25, blog: 50, projects: 75, moments: 100 };
 
-  /* 四套转场 preset：不是所有页面都用同一个 fade */
-  const TRANSITIONS = {
-    'about>blog': 'tr-slide-x',
-    'blog>about': 'tr-slide-x',
-    'blog>projects': 'tr-drop',
-    'projects>blog': 'tr-drop',
-    'projects>about': 'tr-blur',
-    'about>projects': 'tr-drop',
-    'blog>moments': 'tr-zoom',
-    'moments>blog': 'tr-zoom',
-    'about>moments': 'tr-zoom',
-    'moments>about': 'tr-blur',
-    'projects>moments': 'tr-zoom',
-    'moments>projects': 'tr-drop'
-  };
-  const TR_CLASSES = ['tr-slide-x', 'tr-drop', 'tr-blur', 'tr-zoom'];
-
-  let navToken = 0;
-  let leavingTimer = 0;
-
+  let pageMotion = [];
   function sectionEl(id) { return document.getElementById(id); }
 
-  function runTransition(from, to) {
+  function runTransition(from, to, initial, scrollTarget) {
     const out = from && from !== to ? sectionEl(from) : null;
     const into = sectionEl(to);
     if (!into) return;
+    // Preserve the departing view when a link was clicked far down a page.
+    const offset = scrollTarget - window.scrollY;
+    const canMove = !initial && !reduceMotion() && !body.classList.contains('reduce-motion') && !!into.animate;
+    const forward = WIDTHS[to] > WIDTHS[from] ? 1 : -1;
+    // Keep the slide inside the page gutters, including narrow touch screens.
+    const dx = forward * (innerWidth <= 860 ? 12 : innerWidth <= 1150 ? 28 : 36);
+    const previous = out && pageMotion.find(a => a.effect?.target === out);
+    const opacity = previous ? getComputedStyle(out).opacity : '1';
 
-    /* --- 退场：先把所有还在退场的收干净（连点时上一轮可能没播完） --- */
-    $$('.page-section.leaving').forEach((s) => {
-      if (s !== out) s.classList.remove('leaving');
-    });
-    if (out) {
-      out.classList.remove('active');
-      out.classList.add('leaving');
-      clearTimeout(leavingTimer);
-      leavingTimer = setTimeout(() => out.classList.remove('leaving'), 260);
+    for (const animation of pageMotion) animation.cancel();
+    pageMotion = [];
+    function removeExit(section) {
+      section.classList.remove('leaving');
+      section.inert = false;
     }
-
-    /* --- 上场：先摘掉上一次的 preset，重排一次，再加新的 ---
-       顺序很讲究：先把 preset 类摘掉并让 .active 生效，读一次 offsetWidth
-       强制结算样式，最后才加 preset —— 否则（摘掉旧的、加上新的都在同一帧）
-       浏览器会认为 animation 名没变，直接沿用上一轮的结束态，转场就不播了。
-       连点同一个目标时 preset 会重挂，动画从头播一遍。 */
-    TR_CLASSES.forEach((c) => into.classList.remove(c));
+    $$('.page-section.leaving').forEach(removeExit);
+    out?.classList.remove('active');
     into.classList.add('active');
-    void into.offsetWidth;
-    const preset = TRANSITIONS[from + '>' + to] || 'tr-slide-x';
-    if (!reduceMotion()) {
-      into.classList.add(preset);
-      setTimeout(() => { if (into.classList.contains(preset)) into.classList.remove(preset); }, 700);
+    AppState.isTransitioning = canMove;
+    if (!canMove) return;
+
+    // Individual translate composes with the cover's vertical transform. The
+    // browser can interpolate both without reading layout to restart a preset.
+    const departing = out && Number(opacity) > .05;
+    if (departing) {
+      out.inert = true;
+      out.classList.add('leaving');
+      const exit = out.animate([
+        { opacity, translate: '0 ' + offset + 'px' },
+        { opacity: 0, translate: -dx * .7 + 'px ' + (offset - 5) + 'px' }
+      ], { duration: 210, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'forwards' });
+      exit.onfinish = () => {
+        if (!pageMotion.includes(exit)) return;
+        removeExit(out);
+        exit.cancel();
+      };
+      pageMotion.push(exit);
     }
+    const arrival = into.animate([
+      { opacity: 0, translate: dx + 'px 10px' },
+      { opacity: 1, translate: '0 0' }
+    ], { duration: 440, delay: departing ? 95 : 0, easing: 'cubic-bezier(.2,.72,.22,1)', fill: 'backwards' });
+    const label = $('#sectionTitle')?.animate([
+      { opacity: .3, translate: '0 5px' }, { opacity: 1, translate: '0 0' }
+    ], { duration: 320, easing: 'ease-out' });
+    if (label) pageMotion.push(label);
+    pageMotion.push(arrival);
+    arrival.onfinish = () => {
+      if (!pageMotion.includes(arrival)) return;
+      if (out?.classList.contains('leaving')) removeExit(out);
+      AppState.isTransitioning = false;
+      pageMotion = [];
+    };
   }
 
   function navigateTo(page, opts) {
@@ -534,11 +524,7 @@
     }
 
     const from = AppState.currentPage;
-    // The first Lab deep link already paints #projects via the head guard.
-    // Do not animate the never-visible #about as an outgoing page: on a slow
-    // load its text can flash over the gallery and become a false LCP surface.
-    const initialLabProjects = LAB_PREVIEW && page === 'projects' && html.dataset.preSection === 'projects';
-    const initialMemoryMoments = MEMORY_PREVIEW && page === 'moments' && html.dataset.preSection === 'moments';
+    const initial = html.dataset.preSection === page;
 
     /* Article already released above. */          /* 切分栏 = 退出文章浮层（浏览器后退也走这里） */
     html.removeAttribute('data-pre-section');     /* 首帧那层 CSS 兜底到此交班 */
@@ -547,12 +533,7 @@
     AppState.currentPage = page;
     state.section = page;
 
-    if (initialLabProjects || initialMemoryMoments) {
-      $$('.page-section').forEach(section => {
-        section.classList.remove('leaving', ...TR_CLASSES);
-        section.classList.toggle('active', section.id === page);
-      });
-    } else runTransition(from, page);
+    runTransition(from, page, initial, o.scrollY ?? 0);
 
     $$('.radial-item').forEach((b) => b.classList.toggle('active', b.dataset.target === page));
     $$('.mobile-nav button').forEach((b) => b.classList.toggle('active', b.dataset.target === page));
@@ -565,11 +546,7 @@
 
     if (o.push !== false && history.replaceState) history.replaceState(null, '', '#' + page);
 
-    const back = o.scrollY;
-    window.scrollTo({
-      top: back == null ? 0 : back,
-      behavior: labReturn && back != null ? 'instant' : (back == null && !reduceMotion()) ? 'smooth' : 'auto'
-    });
+    window.scrollTo({ top: o.scrollY ?? 0, behavior: 'instant' });
     if (labReturn) window.RinsoraLab.restoreFocus(page);
     if (articleReturn && !labReturn && !o.labDetail) restorePostFocus(articleReturn, page);
 
@@ -582,14 +559,6 @@
     /* 进入某个分栏时按需重新扫一遍滚动进场的目标 */
     observeReveal();
 
-    /* 「动画进行中」只是一个对外可观察的状态，不参与决策。
-       token 保证只有最新那一轮能把标记落回 false —— 过期的定时器不再动 DOM。 */
-    const token = ++navToken;
-    AppState.isTransitioning = true;
-    setTimeout(() => {
-      if (token !== navToken) return;
-      AppState.isTransitioning = false;
-    }, reduceMotion() ? 60 : 560);
     return true;
   }
 
@@ -943,14 +912,16 @@
   let museumReturnFocus = null, museumReturnPage = null, museumAppAria = null, museumAriaOwned = false;
   let museumEntryToken = 0;
   const museumAssets = new Map();
+  // Keep the lazy gallery on the same cache revision as its host.
+  const museumRevision = document.currentScript?.src ? new URL(document.currentScript.src).search : '';
 
   function loadMuseumAsset(kind, src) {
     const key = kind + ':' + src;
     if (museumAssets.has(key)) return museumAssets.get(key);
     const node = document.createElement(kind);
     node.dataset.museumAsset = src;
-    if (kind === 'link') { node.rel = 'stylesheet'; node.href = src; }
-    else node.src = src;
+    if (kind === 'link') { node.rel = 'stylesheet'; node.href = src + museumRevision; }
+    else node.src = src + museumRevision;
     const pending = new Promise((resolve, reject) => {
       let timer = null;
       const finish = (error) => {
@@ -1007,8 +978,10 @@
       return Promise.resolve(window.RinsoraMuseum.records());
     }
     const token = ++museumEntryToken;
+    body.classList.add('museum-pending');
     const attempt = loadMuseum().then(() => {
       if (token !== museumEntryToken) return false;
+      body.classList.remove('museum-pending');
       const M = window.RinsoraMuseum;
 
       closeNav(true);
@@ -1055,6 +1028,7 @@
     if (!was) return false;
     const token = ++museumEntryToken, original = museumReturnFocus, originPage = museumReturnPage;
     museumEntry = null; // Cancel pending assets and never revive an old entry.
+    body.classList.remove('museum-pending');
     const restore = () => {
       if (options?.restoreFocus === false || token !== museumEntryToken || AppState.museumOpen ||
           body.classList.contains('room-open') || body.classList.contains('spa-post-open') ||
@@ -1126,6 +1100,114 @@
   const POST_HREF = /^posts\/[^/?#]+\.html$/i;
   let postUrl = '';
 
+  // The reader lives in the same document as the player. Keep its scroll
+  // tracking local to the active article, including during retries.
+  function createReader(modal, view, content) {
+    const percent = $('#postPercent', modal), type = $('#postType', modal);
+    const bar = $('.spa-post-bar', modal);
+    let sections = [], frame = 0, active = null, resize, departure;
+    function measure() {
+      frame = 0;
+      const y = view.scrollTop, height = view.clientHeight;
+      const range = view.scrollHeight - height;
+      const ratio = range > 1 ? Math.max(0, Math.min(1, y / range)) : 1;
+      const mark = y + height * .22;
+      // offsetTop is independent of the sheet's entrance transform.
+      let current = null;
+      for (const item of sections) {
+        if (ratio < .999 && item.heading.offsetTop + item.card.offsetTop > mark) break;
+        current = item.button;
+      }
+      if (current !== active) {
+        active?.removeAttribute('aria-current');
+        current?.setAttribute('aria-current', 'location');
+        active = current;
+      }
+      modal.classList.toggle('post-reading', y > 128);
+      bar.style.setProperty('--read', ratio);
+      const value = Math.round(100 * ratio) + '%';
+      if (percent && percent.textContent !== value) percent.textContent = value;
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(measure); }
+    type?.addEventListener('click', () => {
+      // Keep the first visible paragraph in place when the type reflows.
+      const edge = view.getBoundingClientRect().top;
+      const anchor = view.scrollTop && Array.from(content.querySelectorAll('.post-body > *'))
+        .find(el => el.getBoundingClientRect().bottom > edge);
+      const top = anchor && anchor.getBoundingClientRect().top;
+      const large = modal.classList.toggle('post-large');
+      type.setAttribute('aria-pressed', String(large));
+      type.setAttribute('aria-label', large ? '恢复正文字号' : '放大正文字号');
+      if (anchor) view.scrollTop += anchor.getBoundingClientRect().top - top;
+      schedule();
+    });
+    function reset() {
+      resize?.disconnect();
+      view.removeEventListener('scroll', schedule);
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0; sections = []; active = null;
+    }
+    function start(trigger) {
+      reset();
+      departure?.cancel(); departure = null;
+      modal.classList.remove('post-return', 'post-reading');
+      bar.style.setProperty('--read', 0);
+      if (percent) percent.textContent = '0%';
+      const rect = trigger?.closest('.blog-card, a[href]')?.getBoundingClientRect();
+      const x = rect ? rect.left + rect.width / 2 - innerWidth / 2 : 0;
+      const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
+      modal.style.setProperty('--post-x', Math.max(-64, Math.min(64, x * .16)) + 'px');
+      modal.style.setProperty('--post-y', Math.max(24, Math.min(76, y * .12)) + 'px');
+    }
+    function present(wrap) {
+      // The standalone page has its own back link. Here the fixed bar owns it.
+      wrap.querySelector('.post-top')?.remove();
+      const card = wrap.querySelector('.post-card');
+      const headings = Array.from(wrap.querySelectorAll('.post-body h2'));
+      if (card && headings.length > 1) {
+        const nav = document.createElement('nav');
+        nav.className = 'post-index'; nav.setAttribute('aria-label', '文章目录');
+        const label = document.createElement('strong');
+        label.textContent = '文章目录'; nav.append(label);
+        sections = headings.map(heading => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = heading.textContent.trim().replace(/^[一二三四五六七八九十]+、/, '');
+          button.addEventListener('click', () => {
+            view.scrollTo({ top: heading.offsetTop + card.offsetTop - 32,
+              behavior: reduceMotion() || body.classList.contains('reduce-motion') ? 'instant' : 'smooth' });
+          });
+          nav.append(button);
+          return { heading, card, button };
+        });
+        wrap.append(nav);
+      }
+      view.addEventListener('scroll', schedule, { passive: true });
+      if ('ResizeObserver' in window) {
+        resize ||= new ResizeObserver(schedule);
+        resize.observe(view); resize.observe(content);
+      }
+      schedule();
+    }
+    function leave(animate) {
+      reset();
+      if (!animate || reduceMotion() || body.classList.contains('reduce-motion')) return;
+      // Only the paint survives dismissal. Focus, history, and the hidden and
+      // inert flags have already been restored. A new request cancels this exit.
+      modal.classList.add('post-return');
+      departure = modal.getAnimations?.().find(a => a.animationName === 'post-return');
+      if (!departure) { modal.classList.remove('post-return'); return; }
+      const animation = departure;
+      const finish = () => {
+        if (departure !== animation) return;
+        departure = null; modal.classList.remove('post-return'); content.replaceChildren();
+      };
+      animation.finished.then(finish, finish);
+      return true;
+    }
+    return { start, present, leave };
+  }
+
   /* article-modal-controller:start -- exercised from this exact factory */
   function createArticleModalController(w, d, modal, view, content, context) {
     let session = null, epoch = 0, request = null, observer = null, shields = [];
@@ -1171,14 +1253,15 @@
         Number.isFinite(raw.y) && raw.y >= 0 && raw.y <= 1e7 && typeof raw.hash === 'string' &&
         /^(?:#(?:about|blog|projects|moments)?)?$/.test(raw.hash);
     }
-    function hide() {
+    function hide(animate) {
       cancelReturn();
       if (!session) return null;
       const ticket = { origin: session.origin, epoch: ++epoch };
       session = null; request?.abort(); request = null; observer?.disconnect(); observer = null;
       modal.inert = true; modal.hidden = true; modal.classList.remove('on');
       modal.setAttribute('aria-hidden', 'true'); content.setAttribute('aria-busy', 'false');
-      d.body.classList.remove('spa-post-open'); unshield(); content.replaceChildren(); context.state('');
+      d.body.classList.remove('spa-post-open'); unshield(); context.state('');
+      if (!context.reader?.leave(animate === true)) content.replaceChildren();
       return ticket;
     }
     function restore(ticket, page) {
@@ -1246,6 +1329,7 @@
       const token = ++epoch, url = session.url;
       request?.abort(); request = w.AbortController ? new w.AbortController() : null;
       if (content.contains(d.activeElement)) focusInside();
+      context.reader?.start(session.origin.trigger);
       content.replaceChildren(); content.setAttribute('aria-busy', 'true');
       label.textContent = '阅读文章'; status.textContent = '正在打开文章…';
       const options = { credentials: 'same-origin' }; if (request) options.signal = request.signal;
@@ -1253,7 +1337,9 @@
         if (!current(token)) return false;
         const doc = new w.DOMParser().parseFromString(text, 'text/html'), wrap = doc.querySelector('.post-wrap');
         if (!wrap) throw new Error('missing post-wrap');
-        content.replaceChildren(d.importNode(wrap, true)); content.setAttribute('aria-busy', 'false');
+        const article = d.importNode(wrap, true);
+        context.reader?.present(article);
+        content.replaceChildren(article); content.setAttribute('aria-busy', 'false');
         label.textContent = wrap.querySelector('h1')?.textContent || '阅读文章';
         status.textContent = '文章已打开。按 Escape 或返回按钮关闭。';
         if (doc.title) d.title = doc.title;
@@ -1306,7 +1392,7 @@
       if (session.back && w.history.state?.rinsoraPost?.key === session.key) {
         session.closing = true; ++epoch; request?.abort(); request = null; w.history.back(); return true;
       }
-      const ticket = hide(); w.history.replaceState(null, '', '#blog');
+      const ticket = hide(true); w.history.replaceState(null, '', '#blog');
       context.navigate('blog', { push: false, scrollY: ticket.origin.page === 'blog' ? ticket.origin.y : 0 });
       restore(ticket, 'blog'); return true;
     }
@@ -1335,6 +1421,7 @@
   }
   /* article-modal-controller:end */
   const postModal = createArticleModalController(window, document, spaPost, spaPostView, spaPostBody, {
+    reader: spaPost && createReader(spaPost, spaPostView, spaPostBody),
     page: () => AppState.currentPage,
     owner: () => body.matches('.room-open,.museum-open') || settingsPanel?.classList.contains('open') ||
       document.querySelector('dialog[open],#musicModal.open'),
@@ -1343,7 +1430,7 @@
     links: page => $$('a[href]', sectionEl(page)),
     fallback: page => [$('#sectionTitle'), sectionEl(page)?.querySelector('h2,h3')]
   });
-  function hidePost() { return postModal.hide(); }
+  function hidePost() { return postModal.hide(true); }
   function restorePostFocus(ticket, page) { postModal.restore(ticket, page); }
   function cancelPostForOwner() { postModal.takeover(); }
   function postOf(a) {
@@ -2091,12 +2178,14 @@
   motionQuery?.addEventListener?.('change', syncMotion);
   pointerQuery?.addEventListener?.('change', syncMotion);
   document.addEventListener('visibilitychange', syncMotion);
-  new MutationObserver(() => {
+  const motionCover = new MutationObserver(() => {
     const next = homeCovered();
     if (covered === next) return;
     covered = next;
     syncMotion();
-  }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  });
+  motionCover.observe(body, { attributes: true, attributeFilter: ['class'] });
+  motionCover.observe(html, { attributes: true, attributeFilter: ['data-room-entry'] });
 
   function trackPointer(e) {
     if (e.pointerType === 'touch' || !finePointer() || motionPaused()) return;
@@ -2343,7 +2432,7 @@
     syncA11y(AppState.currentPage);
     document.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.radial-item,.mobile-nav button,.top-links button');
-      if (b) syncA11y(b.dataset.target);
+      if (b?.dataset.target) syncA11y(AppState.currentPage);
     });
     /* 侧栏头像本身是个按钮，把状态说清楚 */
     if (avatarButton) {

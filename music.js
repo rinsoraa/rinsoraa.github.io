@@ -668,13 +668,13 @@
   }
 
   // Keep the mobile lyric/player rail above the *actual* navigation footprint.
-  // Some sections cause the fixed nav to grow into a second row.
+  // Account for increased type size and the bottom safe area.
   function wireMobileNavReserve() {
     var nav = d.querySelector('.mobile-nav');
     if (!nav) return;
     var sync = function () {
       var root = d.documentElement;
-      if (w.innerWidth > 820 || getComputedStyle(nav).display === 'none') {
+      if (w.innerWidth > 860 || getComputedStyle(nav).display === 'none') {
         root.style.removeProperty('--mobile-nav-reserve'); return;
       }
       var box = nav.getBoundingClientRect();

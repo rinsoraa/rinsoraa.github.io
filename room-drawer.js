@@ -52,6 +52,7 @@
       var status = document.getElementById('heroRoomStatus');
       if (status) status.textContent = messages[lastOutcome] || '';
     }
+    if (pendingEntry && pendingEntry.showingArrival) updateArrival();
   }
   function sceneReady() {
     return !!(window.__room && typeof window.__room.resume === 'function' && window.__room.character && window.__room.character.children && window.__room.character.children.length);
@@ -131,6 +132,174 @@
   up.innerHTML += '<span>返回主页</span>';
   document.body.appendChild(up);
 
+  // This small illustration is independent of the renderer, model and textures.
+  // Create it only for a cold visit so the entry itself needs no extra request.
+  var arrival, arrivalStatus, arrivalCancel;
+  function roomIllustration() {
+    return `<div class="arrival-art" aria-hidden="true">
+      <svg viewBox="0 0 460 356" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="raSky" x2="0" y2="1">
+            <stop stop-color="#494478"/><stop offset="1" stop-color="#dc89aa"/>
+          </linearGradient>
+          <linearGradient id="raWall" x2="0" y2="1">
+            <stop stop-color="#bd7063"/><stop offset=".56" stop-color="#ffc686"/><stop offset="1" stop-color="#ac625c"/>
+          </linearGradient>
+          <linearGradient id="raFloor" x2=".1" y2="1">
+            <stop stop-color="#b86657"/><stop offset="1" stop-color="#ffbf80"/>
+          </linearGradient>
+          <radialGradient id="raLight">
+            <stop stop-color="#fff9c2"/><stop offset=".25" stop-color="#ffdf8b" stop-opacity=".7"/>
+            <stop offset="1" stop-color="#ffc76b" stop-opacity="0"/>
+          </radialGradient>
+          <path id="raStar" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9" fill="#ffe7ad"/>
+          <g id="raBulb">
+            <circle r="15" fill="url(#raLight)"/><circle r="2.6" fill="#fffbdc"/>
+          </g>
+        </defs>
+        <g class="arrival-sparks">
+          <use href="#raStar" x="63" y="71"/><use href="#raStar" x="374" y="47"/>
+          <use href="#raStar" x="431" y="194"/><use href="#raStar" x="113" y="303"/>
+          <path d="M32 175h.1M120 24h.1M173 51h.1M341 311h.1M386 285h.1M432 110h.1" stroke="#ffdfbb" stroke-linecap="round" stroke-width="4"/>
+        </g>
+        <g class="arrival-cabin" stroke-linejoin="round">
+          <!-- Walls, floorboards and bevelled timber base -->
+          <path d="M44 108 230 23l186 85v138L230 331 44 246Z" fill="#ffcd93"/>
+          <path d="M44 108 230 193v148L44 256Z" fill="#854353"/>
+          <path d="M230 193 416 108v148L230 341Z" fill="#572f47"/>
+          <path d="M50 112 230 30v130L50 242Z" fill="#c58178"/>
+          <path d="m230 30 180 82v130l-180-82Z" fill="url(#raWall)"/>
+          <path d="M50 242 230 160l180 82-180 82Z" fill="url(#raFloor)" stroke="#ffca85" stroke-width="2"/>
+          <g transform="matrix(1 .455 -1 .455 230 160)">
+            <path d="M20 0v180M40 0v180M60 0v180M80 0v180M100 0v180M120 0v180M140 0v180M160 0v180" stroke="#9d504a" opacity=".5"/>
+            <path d="M88 68h73v84H88Z" fill="#a4475a"/>
+            <path d="M94 74h61v72H94Z" stroke="#f28c79" stroke-width="2"/>
+          </g>
+          <!-- Moonlit sash window -->
+          <g transform="matrix(1 -.455 0 1 50 112)">
+            <path fill="#764055" d="M31 15h115v91H31Z"/>
+            <path fill="url(#raSky)" d="M37 20h103v79H37Z"/>
+            <path d="M37 91 57 72l12 10 18-16 22 21 16-16 15 8v20H37Z" fill="#615087"/>
+            <path d="M72 32a12 12 0 1 0 9 18q-15 1-9-18" fill="#fff3bd"/>
+            <use href="#raStar" transform="translate(111 42) scale(.66)"/>
+            <path d="M87 19v82M36 61h106" stroke="#ffc491" stroke-width="4"/>
+            <path d="M25 15h25L40 69l10 34H20l4-33ZM130 15h23l-1 53 5 34h-29l10-34Z" fill="#ec8d90"/>
+            <path d="m38 18-6 52 3 31m105-83 6 52-2 31" stroke="#ffb099" stroke-width="5"/>
+            <path d="M15 11h146v6H15zm-3 90h151v6H12z" fill="#783851"/>
+          </g>
+          <!-- Garlands, wall clock and bookshelf -->
+          <g transform="matrix(1 .455 0 1 230 30)">
+            <path d="M2 8q35 30 79 9t97-8" stroke="#704149" stroke-width="2"/>
+            <g class="arrival-glow">
+              <use href="#raBulb" x="12" y="15"/><use href="#raBulb" x="34" y="24"/>
+              <use href="#raBulb" x="59" y="25"/><use href="#raBulb" x="84" y="16"/>
+              <use href="#raBulb" x="111" y="7"/><use href="#raBulb" x="139" y="4"/>
+              <use href="#raBulb" x="165" y="6"/>
+            </g>
+            <circle cx="142" cy="42" r="16" fill="#ffd2a0" stroke="#9a4e4b" stroke-width="4"/>
+            <path d="M142 32v10l8 2" stroke="#693b53" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M13 55h48v5H13Z" fill="#874158"/>
+            <path d="M19 38h7v17h-7Z" fill="#b75160"/><path d="M26 40h5v15h-5Z" fill="#f6d888"/>
+            <path d="M31 35h7v20h-7Z" fill="#6a5169"/><path d="m42 39 6-2 6 16-6 2Z" fill="#6f9b89"/>
+          </g>
+          <!-- A desk with a tiny dusk landscape on the monitor -->
+          <path d="M222 156v37l8 4v-37m112 50v38l8 4v-44m32-14v35l7 4v-43" fill="#69394b"/>
+          <path d="M216 152 260 132l133 60-44 20Z" fill="#fed393"/>
+          <path d="m216 152 133 60v8l-133-60Z" fill="#a4564b"/>
+          <path d="m349 212 44-20v8l-44 20Z" fill="#80404b"/>
+          <path d="m293 168 16-7 18 8-16 8Z" fill="#704455"/>
+          <g transform="matrix(1 .455 0 1 280 104)">
+            <path d="M28 44h8v10h-8Z" fill="#653a4b"/>
+            <rect width="64" height="46" rx="3" fill="#4c324f"/>
+            <path fill="url(#raSky)" d="M4 4h56v36H4Z"/>
+            <circle cx="42" cy="24" r="7" fill="#ffd58f"/>
+            <path d="m4 36 18-11 16 9 11-6 11 8v4H4Z" fill="#64456c"/>
+          </g>
+          <path d="m263 166 9-4 38 17-9 4Z" fill="#fff1c8" stroke="#966264" stroke-width="2"/>
+          <path d="M369 176v7l-15 7-15-7v-7l15-6Z" fill="#c76151"/>
+          <path d="M354 181v-27" stroke="#734454" stroke-width="4"/>
+          <circle class="arrival-glow" cx="354" cy="157" r="37" fill="url(#raLight)"/>
+          <path d="M344 141h20l6 16h-32Z" fill="#fff4ba"/>
+          <!-- Little bed and a sleeping cat -->
+          <path d="m178 143 68 31v38l-68-31Z" fill="#8c4c52" stroke="#eda975" stroke-width="3"/>
+          <path d="m72 213 68 31v27l-68-31Z" fill="#914c50"/>
+          <path d="m140 244 106-48v27l-106 48Z" fill="#773e4e"/>
+          <path d="m72 213 106-48 68 31-106 48Z" fill="#ffdcab"/>
+          <path d="m157 170 22-10 51 23-22 10Z" fill="#fff0cf"/>
+          <path d="m72 213 69-31 68 31-69 31Z" fill="#a79ad4"/>
+          <path d="m72 213 68 31v16l-68-31Z" fill="#8375b0"/>
+          <path d="m140 244 69-31v16l-69 31Z" fill="#675b93"/>
+          <path d="m130 187 68 31v16" stroke="#edc6d3" stroke-width="5"/>
+          <use href="#raStar" transform="translate(150 223) scale(.69)"/>
+          <ellipse cx="121" cy="212" rx="21" ry="7" fill="#77517e" opacity=".45"/>
+          <ellipse cx="128" cy="204" rx="15" ry="10" fill="#ffe7cd"/>
+          <path d="m102 205 2-15 7 6 9-5 1 14q-9 11-19 0" fill="#fff4d7"/>
+          <path d="M106 202q2 2 4 0m4 0q2 2 4 0" stroke="#7c4c63" stroke-width="1.5"/>
+          <path d="M141 204q1 10-20 8" stroke="#fff6df" stroke-width="5" stroke-linecap="round"/>
+          <!-- Heart-backed chair -->
+          <path d="M275 236v25m-18-1 18-5 18 5m-18-5-8 11" stroke="#65384b" stroke-width="5" stroke-linecap="round"/>
+          <path d="m246 233 32-15 30 14-32 15Z" fill="#f09386"/>
+          <path d="m246 233 30 14v6l-30-14Zm30 14 32-15v6l-32 15Z" fill="#8c3d55"/>
+          <path d="m245 198 31 14v34l-31-14Z" fill="#cf5b6e" stroke="#f68d83" stroke-width="3"/>
+          <path d="m260 231-8-13c-3-9 5-8 8-2 5-4 12 4 8 9Z" fill="#ffdeb5"/>
+        </g>
+      </svg>
+      <span>RINSORA’S ROOM</span>
+    </div>`;
+  }
+  function createArrival() {
+    arrival = document.createElement('div');
+    arrival.id = 'roomArrival';
+    arrival.setAttribute('role', 'dialog');
+    arrival.setAttribute('aria-modal', 'true');
+    arrival.setAttribute('aria-label', '进入空凛的 3D 小窝');
+    arrival.innerHTML = roomIllustration();
+    arrivalStatus = document.createElement('p');
+    arrivalStatus.setAttribute('role', 'status');
+    arrival.appendChild(arrivalStatus);
+    arrivalCancel = document.createElement('button');
+    arrivalCancel.type = 'button';
+    arrivalCancel.id = 'roomArrivalCancel';
+    arrivalCancel.innerHTML = up.innerHTML;
+    arrivalCancel.addEventListener('click', leaveRoom);
+    arrival.appendChild(arrivalCancel);
+    arrival.addEventListener('wheel', function (event) { event.stopPropagation(); }, { passive: true });
+    document.body.appendChild(arrival);
+  }
+  function updateArrival() {
+    var text = pendingEntry.awaitingPaint ? '正在点亮小窝' :
+      moduleState === 'waiting-ready' ? '正在载入角色' :
+      moduleState === 'initializing' ? '正在搭建场景' : '正在准备小窝';
+    if (arrivalStatus.textContent !== text) arrivalStatus.textContent = text;
+  }
+  function showArrival(entry) {
+    if (!arrival) createArrival();
+    entry.showingArrival = true;
+    if (background) { backgroundWasInert = background.inert; background.inert = true; }
+    arrival.inert = false;
+    arrival.setAttribute('aria-hidden', 'false');
+    arrival.classList.add('is-loading');
+    updateArrival();
+    arrivalCancel.focus({ preventScroll: true });
+  }
+  function dismissArrival(entry, entered) {
+    arrival.classList.remove('is-loading');
+    arrival.inert = true;
+    arrival.setAttribute('aria-hidden', 'true');
+    if (entered) return;
+    if (background) background.inert = backgroundWasInert;
+    if (entry.awaitingPaint) syncRoomLifecycle();
+    if (!entry.trigger || entry.restoreFocus === false) return;
+    // The hero releases its disabled state when the entry promise settles.
+    var generation = entryGeneration;
+    setTimeout(function () {
+      if (generation !== entryGeneration || open || pendingEntry || !sameScope(entry.scope) || otherInputOwner()) return;
+      if ((document.activeElement === document.body || document.activeElement === arrivalCancel) && focusableTarget(entry.trigger)) {
+        entry.trigger.focus({ preventScroll: true });
+      }
+    }, 0);
+  }
+
   var progress = 0, idleTimer = null, open = false, hintSeen = false, ready = false, returnFocus = null, returnScope = null, returnScrollY = 0;
   var background = document.getElementById('app'), backgroundWasInert = false;
   var STEP = 0.055, IDLE_MS = 1000;
@@ -140,7 +309,7 @@
   // 这里把「抽屉状态」翻译成 __room.pause()/resume()，等模块 ready 后执行一次初始暂停。
   function syncRoomLifecycle() {
     if (!window.__room || typeof window.__room.pause !== 'function') return false;
-    if (open) window.__room.resume();
+    if (open || (pendingEntry && pendingEntry.awaitingPaint)) window.__room.resume();
     else window.__room.pause();
     return true;
   }
@@ -216,6 +385,7 @@
     entry.done = true; clearTimeout(entry.timer);
     if (pendingEntry === entry) {
       pendingEntry = null;
+      if (entry.showingArrival) dismissArrival(entry, result);
       if (!result && entry.source === 'gesture') reset();
       publish(outcome || (result ? 'entered' : 'cancelled'));
     }
@@ -254,8 +424,9 @@
     // Tab can scroll the Hero into view. Start the viewport-sized drawer at the
     // top, then restore this reading position on exit, so the sheet clears it.
     window.scrollTo({ top: 0, behavior: 'instant' });
-    if (background) { backgroundWasInert = background.inert; background.inert = true; }
+    if (background && !entry.showingArrival) { backgroundWasInert = background.inert; background.inert = true; }
     open = true; hintSeen = true; progress = 0;
+    document.body.classList.toggle('room-from-arrival', !!entry.showingArrival);
     document.body.classList.add('room-open');
     syncRoomLifecycle();
     render();
@@ -264,12 +435,16 @@
   function leaveRoom(options) {
     options = options || {};
     entryGeneration++;
-    if (pendingEntry) finishEntry(pendingEntry, false);
+    if (pendingEntry) {
+      pendingEntry.restoreFocus = options.restoreFocus;
+      finishEntry(pendingEntry, false);
+    }
     clearTimeout(idleTimer); idleTimer = null;
     var wasOpen = open;
     open = false;
     if (wasOpen && background) background.inert = backgroundWasInert;
     document.body.classList.remove('room-open');
+    document.body.classList.remove('room-from-arrival');
     syncRoomLifecycle();
     progress = 0;
     render();
@@ -306,6 +481,7 @@
       trigger: source === 'gesture' ? null : options.trigger || document.activeElement, scope: scope() };
     entry.promise = new Promise(function (resolve) { entry.resolve = resolve; });
     pendingEntry = entry;
+    if (!sceneReady() || window.__room.frames?.() === 0) showArrival(entry);
     publish('waiting');
     startModule();
     if (moduleAttempt && moduleAttempt.loaded && window.__room && window.__room.characterLoadFailed) {
@@ -324,8 +500,16 @@
       }
       if (moduleAttempt && moduleAttempt.loaded && sceneReady()) {
         moduleState = 'initialized'; stopModulePoll(moduleAttempt);
-        section.classList.add('room-ready');
-        revealRoom(entry); finishEntry(entry, true); return;
+        // Model parsing finishes before the first shader compilation. Keep the
+        // illustration over the viewport until the renderer has drawn a frame.
+        if (window.__room.frames?.() !== 0) {
+          section.classList.add('room-ready');
+          revealRoom(entry); finishEntry(entry, true); return;
+        }
+        if (!entry.awaitingPaint) {
+          entry.awaitingPaint = true;
+          syncRoomLifecycle(); publish();
+        }
       }
       if (Date.now() - started >= 20000) { finishEntry(entry, false, moduleAttempt && moduleAttempt.loaded ? 'scene-timeout' : 'resource-timeout'); return; }
       entry.timer = setTimeout(check, 100);
@@ -373,7 +557,11 @@
   // The return button lives outside the negative-stacking-context scene.
   // Keep Tab inside the visible controls even when a camera hides some pins.
   window.addEventListener('keydown', function (e) {
-    if (!open || e.defaultPrevented || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.defaultPrevented || e.key !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (pendingEntry && pendingEntry.showingArrival) {
+      e.preventDefault(); arrivalCancel.focus({ preventScroll: true }); return;
+    }
+    if (!open) return;
     var controls = [up].concat(Array.from(section.querySelectorAll('button')).filter(focusableTarget));
     var index = controls.indexOf(document.activeElement);
     var next = (index + (e.shiftKey ? -1 : 1) + controls.length) % controls.length;

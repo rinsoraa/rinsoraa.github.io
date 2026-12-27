@@ -10,7 +10,7 @@ html.cover-preview {
 /* Direct links keep the site's real initialization boundary; no timed hiding. */
 html.cover-preview[data-pre-section="about"] #app:not(.visible) { visibility: hidden; }
 #coverStage, #coverDebugPanel { display: none; }
-html.cover-preview.cover-home #coverStage {
+html.cover-preview:is(.cover-shell,.cover-home) #coverStage {
   display: block; position: fixed; inset: 0; z-index: 3; pointer-events: none;
   background: radial-gradient(ellipse at 20% 16%, #c39580, transparent 65%), linear-gradient(115deg, #714c53, #caa395 34%, #efccd5);
 }
@@ -19,9 +19,10 @@ html.cover-preview.cover-home #coverStage {
 #coverStage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--bg) 8%, color-mix(in srgb, var(--bg) 78%, #e7c4d2) 64%, var(--bg)); opacity: var(--cover-haze); pointer-events: none; }
 /* Reuse the site's single star field above the room, below all foreground UI.
    Its existing settings/reduced-motion cancellation remains authoritative. */
-html.cover-preview.cover-home #starCanvas { z-index: 4; opacity: var(--cover-particles); }
-html.cover-preview.cover-home #about {
-  position: relative; transform: translateY(var(--cover-content-shift));
+html.cover-preview:is(.cover-shell,.cover-home) #starCanvas { z-index: 4; opacity: var(--cover-particles); }
+html.cover-preview #about.active { position: relative; }
+html.cover-preview #about {
+  transform: translateY(var(--cover-content-shift));
   /* A direct #about fragment belongs at the page top. Native smooth anchor
      scrolling must not race an immediate reveal and trigger its scroll-close. */
   scroll-margin-top: calc(var(--cover-origin, 0px) + var(--cover-content-shift));
@@ -30,121 +31,281 @@ html.cover-preview.cover-home #about {
 }
 /* Transform only these local modules; .app / #mainContent and the fixed
    player's containing block stay untouched. Top actions are in-flow here. */
-html.cover-preview.cover-home .topbar {
+html.cover-preview .topbar {
   position: relative; z-index: 12;
   transform: translateY(var(--cover-content-shift)); padding: 12px 18px 18px;
   border: 1px solid var(--border); border-radius: 22px;
-  background: color-mix(in srgb, var(--glass-solid) 88%, transparent);
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--glass-solid) 94%, transparent);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
   box-shadow: inset 0 1px 0 var(--hi), 0 14px 32px #3e283b16;
 }
-html.cover-preview.cover-home .topbar::after { left: 18px; right: 18px; bottom: 7px; opacity: .55; }
-html.cover-preview.cover-home .topbar .crumb { opacity: 1; }
-html.cover-preview.cover-home .topbar .dock-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
-html.cover-preview.cover-home .page-progress {
+html.cover-preview .topbar::after { left: 18px; right: 18px; bottom: 7px; opacity: .55; }
+html.cover-preview .topbar .crumb { opacity: 1; }
+html.cover-preview .topbar .dock-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.cover-preview .page-progress {
   transform: translateY(var(--cover-content-shift)); position: relative;
   width: calc(100% - 36px); max-width: 1244px; margin: -21px auto 28px; opacity: 1;
 }
 html.cover-preview #coverStatus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html.cover-preview.cover-home .side-rail {
+html.cover-preview .side-rail {
   left: 16px; top: 24px; bottom: auto; width: calc(var(--rail) - 32px); padding: 16px 10px;
-  border: 1px solid var(--border); border-radius: 28px; background: color-mix(in srgb, var(--glass-solid) 88%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); will-change: auto;
+  border: 1px solid var(--border); border-radius: 28px; background: color-mix(in srgb, var(--glass-solid) 94%, transparent);
+  backdrop-filter: none; -webkit-backdrop-filter: none; will-change: auto;
   box-shadow: 0 12px 35px rgba(84, 53, 84, .08); transform: translateY(var(--cover-rail-shift));
   animation: none;
 }
-html.cover-preview.cover-home .avatar-nav-wrap { height: 176px; margin-top: 8px; }
-html.cover-preview.cover-home .avatar-hint { font-size: 8px; left: 110px; top: 6px; }
-html.cover-preview.cover-home .side-name { margin-top: 0; }
-html.cover-preview.cover-home .side-name strong { font-size: 21px; }
-html.cover-preview.cover-home .side-name small { max-width: 180px; line-height: 1.6; }
-html.cover-preview.cover-home .rail-bottom { margin-top: 16px; font-size: 9px; }
+html.cover-preview .avatar-nav-wrap { height: 176px; margin-top: 8px; }
+html.cover-preview .avatar-hint { font-size: 8px; left: 110px; top: 6px; }
+html.cover-preview .side-name { margin-top: 0; }
+html.cover-preview .side-name strong { font-size: 21px; }
+html.cover-preview .side-name small { max-width: 180px; line-height: 1.6; }
+html.cover-preview .rail-bottom { margin-top: 16px; font-size: 9px; }
 /* The postcard opens into a second view of the same desk. The image fills
    its own grid cell, so swapping the portrait source cannot reflow the text. */
-html.cover-preview.cover-home #about .home-hero {
+html.cover-preview #about .home-hero {
   min-height: clamp(382px, 31vw, 448px);
   grid-template-columns: minmax(0, 49fr) minmax(0, 51fr);
   --desk-margin: clamp(24px, 2.7vw, 44px);
   --desk-tint: color-mix(in srgb, var(--accent-primary) 26%, var(--ink));
 }
-html.cover-preview.cover-home #about .home-hero-copy {
+html.cover-preview #about .home-hero-copy {
   padding: var(--desk-margin) 20px 0 var(--desk-margin);
 }
-html.cover-preview.cover-home #about .home-hero h3 {
+html.cover-preview #about .home-hero h3 {
   font-size: clamp(30px, 2.9vw, 46px); letter-spacing: -.055em; margin-bottom: 18px;
 }
-html.cover-preview.cover-home #about .home-hero h3 span {
+html.cover-preview #about .home-hero h3 span {
   display: inline; font-size: 1em;
   background: linear-gradient(172deg, transparent 62%, color-mix(in srgb, var(--accent-primary) 45%, transparent) 63% 83%, transparent 84%);
 }
-html.cover-preview.cover-home #about .home-hero-kicker {
+html.cover-preview #about .home-hero-kicker {
   margin-bottom: 17px; display: flex; align-items: center; gap: 9px;
   color: var(--desk-tint); opacity: 1; font-size: 10px;
 }
-html.cover-preview.cover-home #about .home-hero-kicker::before {
+html.cover-preview #about .home-hero-kicker::before {
   content: ""; width: 15px; height: 17px; flex: none; background: currentColor;
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
-html.cover-preview.cover-home #about .home-hero-lead { font-weight: 600; font-size: clamp(14px, 1.1vw, 17px); }
-html.cover-preview.cover-home #about .home-hero-tags li {
+html.cover-preview #about .home-hero-lead { font-weight: 600; font-size: clamp(14px, 1.1vw, 17px); }
+html.cover-preview #about .home-hero-tags li {
   font-size: 12px; padding: 3px 9px; border: 1px solid var(--u2-line);
   background: color-mix(in srgb, var(--u2-paper) 62%, transparent); border-radius: 8px;
 }
-html.cover-preview.cover-home #about .home-hero-actions { padding: 20px 12px var(--desk-margin) var(--desk-margin); }
-html.cover-preview.cover-home #about .home-hero-button { padding: 13px 19px; gap: 12px; font-size: 14px; }
-html.cover-preview.cover-home #about #heroRoom {
+html.cover-preview #about .home-hero-actions { padding: 20px 12px var(--desk-margin) var(--desk-margin); }
+html.cover-preview #about .home-hero-button { padding: 13px 19px; gap: 12px; font-size: 14px; }
+html.cover-preview #about #heroRoom {
   background: linear-gradient(115deg, color-mix(in srgb, var(--accent-primary) 53%, #fff4e8), var(--accent-secondary));
   color: #472e43; border-color: transparent; gap: 8px;
 }
-html.cover-preview.cover-home #about .home-hero-art {
+html.cover-preview #about .home-hero-art {
   position: relative; margin: 13px; border-radius: 20px; isolation: isolate;
   background: linear-gradient(150deg, #644965, #dc8b88 65%, #f1bf7c);
 }
-html.cover-preview.cover-home #about .home-hero-art picture {
+html.cover-preview #about .home-hero-art picture {
   position: absolute; inset: 0; border-radius: inherit; overflow: hidden; border: 1px solid var(--u2-line);
 }
-html.cover-preview.cover-home #about .home-hero-art img {
+html.cover-preview #about .home-hero-art img {
   height: 100%; max-height: none; object-fit: cover; object-position: 50% 43%;
   mask-image: none; -webkit-mask-image: none; border-radius: 0;
 }
-html.cover-preview.cover-home #about .home-hero-art figcaption {
+html.cover-preview #about .home-hero-art figcaption {
   position: absolute; bottom: 14px; left: 14px; padding: 7px 12px;
   color: #fffbef; background: rgba(48, 25, 50, .76); opacity: 1; border-radius: 10px;
   letter-spacing: .1em; font-size: 10px; font-weight: 600; pointer-events: none;
 }
-html.cover-preview.cover-home #about .home-hero-art::after,
-html.cover-preview.cover-home #about .home-hero-art::before {
+html.cover-preview #about .home-hero-art::after,
+html.cover-preview #about .home-hero-art::before {
   content: ""; position: absolute; top: 13%; right: 9%; height: 30px; width: 21px; z-index: 1;
   clip-path: polygon(50% 0, 57% 32%, 66% 43%, 100% 50%, 66% 57%, 57% 68%, 50% 100%, 43% 68%, 34% 57%, 0 50%, 34% 43%, 43% 32%);
   background: #fff7cc; pointer-events: none;
 }
-html.cover-preview.cover-home #about .home-hero-art::before { top: 21%; right: 6.7%; width: 10px; height: 14px; }
+html.cover-preview #about .home-hero-art::before { top: 21%; right: 6.7%; width: 10px; height: 14px; }
 @keyframes deskGlint { 0%, 55%, 100% { opacity: .58; scale: .73; } 70% { opacity: 1; scale: 1.12; } }
 @keyframes roomOpening { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: no-preference) {
-  html.cover-preview.cover-home body:not(.no-decor) #about .home-hero-art::after,
-  html.cover-preview.cover-home body:not(.no-decor) #about .home-hero-art::before { animation: deskGlint 4.8s ease-in-out infinite; }
-  html.cover-preview.cover-home body:not(.no-decor) #about .home-hero-art::before { animation-delay: .33s; }
-  html.cover-preview.cover-home body:is(.room-open, .museum-open, .spa-post-open) #about .home-hero-art::before,
-  html.cover-preview.cover-home body:is(.room-open, .museum-open, .spa-post-open) #about .home-hero-art::after { animation-play-state: paused; }
+  html.cover-preview body:not(.no-decor) #about .home-hero-art::after,
+  html.cover-preview body:not(.no-decor) #about .home-hero-art::before { animation: deskGlint 4.8s ease-in-out infinite; }
+  html.cover-preview body:not(.no-decor) #about .home-hero-art::before { animation-delay: .33s; }
+  html.cover-preview body:is(.room-open, .museum-open, .spa-post-open) #about .home-hero-art::before,
+  html.cover-preview body:is(.room-open, .museum-open, .spa-post-open) #about .home-hero-art::after { animation-play-state: paused; }
   #heroRoom[aria-busy=true] svg { animation: roomOpening 1.3s linear infinite; }
   #about .home-hero-button :is(svg, span) { transition: transform .36s var(--v4-ease-out); }
   #about .home-hero-button:is(:hover, :focus-visible) svg { transform: translateY(-2px) rotate(-12deg); }
   #about .home-hero-button:is(:hover, :focus-visible) span { transform: translate(3px,-3px); }
-  html.cover-preview.cover-home #about .home-hero-art img { transition: transform .85s var(--v4-ease-out); }
-  html.cover-preview.cover-home #about .home-hero-art:hover img { transform: scale(1.04); }
+  html.cover-preview #about .home-hero-art img { transition: transform .85s var(--v4-ease-out); }
+  html.cover-preview #about .home-hero-art:hover img { transform: scale(1.04); }
 }
 @media (min-width: 861px) and (max-width: 1140px) {
-  html.cover-preview.cover-home #about .home-hero { grid-template-columns: minmax(0, 57fr) minmax(0, 43fr); }
-  html.cover-preview.cover-home #about .home-hero-button { padding: 12px; gap: 7px; font-size: 13px; }
-  html.cover-preview.cover-home #about .home-hero-copy { padding-right: 5px; }
-  html.cover-preview.cover-home #about .home-hero-tags { gap: 5px; }
-  html.cover-preview.cover-home #about .home-hero-tags li { padding: 4px 7px; font-size: 11px; }
+  html.cover-preview #about .home-hero { grid-template-columns: minmax(0, 57fr) minmax(0, 43fr); }
+  html.cover-preview #about .home-hero-button { padding: 12px; gap: 7px; font-size: 13px; }
+  html.cover-preview #about .home-hero-copy { padding-right: 5px; }
+  html.cover-preview #about .home-hero-tags { gap: 5px; }
+  html.cover-preview #about .home-hero-tags li { padding: 4px 7px; font-size: 11px; }
 }
-html.cover-preview.cover-home #roomHint { display: none; }
-html.cover-settling.cover-home :is(#about, .side-rail, .topbar, .page-progress) { transition: transform var(--cover-duration) cubic-bezier(.2,.8,.2,1); }
-html.cover-settling #coverStage::after, html.cover-settling.cover-home #starCanvas { transition: opacity var(--cover-duration) cubic-bezier(.2,.8,.2,1); }
-html.cover-settling .cover-art::after { transition: opacity var(--cover-duration) cubic-bezier(.2,.8,.2,1); }
+html.cover-preview #roomHint { display: none; }
+/* Interpolate between wheel packets too. Only composite pre-painted layers:
+   blurring the room through three moving cards caused a new blur every frame. */
+html.cover-preview {
+  --cover-glide: 370ms cubic-bezier(.21,.46,.22,1);
+}
+html.cover-preview.cover-settling {
+  --cover-glide: var(--cover-duration) cubic-bezier(.2,.75,.22,1);
+}
+html.cover-preview :is(#about, .side-rail, .topbar, .page-progress) {
+  transition: transform var(--cover-glide);
+}
+html.cover-preview #coverStage::after, html.cover-preview .cover-art::after {
+  transition: opacity var(--cover-glide);
+}
+html.cover-preview #starCanvas {
+  transition: opacity var(--cover-glide), translate .62s cubic-bezier(.22,.8,.22,1);
+}
+html.cover-preview :is(.side-rail .avatar-glass, #about .card, #about .now-panel, #about .soft-btn) {
+  backdrop-filter: none; -webkit-backdrop-filter: none; will-change: auto;
+}
+/* The shared sky remains mounted. Paper and lavender replace the photograph
+   behind the journal, lab and scrapbook without a flash of the page base. */
+html.cover-preview #coverStage::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 4%, color-mix(in srgb, var(--accent-secondary) 30%, transparent), transparent 50%),
+    radial-gradient(ellipse at 94% 8%, color-mix(in srgb, var(--lav) 52%, transparent), transparent 58%),
+    radial-gradient(ellipse at 27% 94%, color-mix(in srgb, var(--accent-primary) 32%, transparent), transparent 66%), var(--bg);
+  opacity: 0;
+}
+html.cover-preview #coverStage::before, html.cover-preview .cover-art {
+  transition: opacity .56s cubic-bezier(.3,0,.18,1);
+}
+html.cover-preview.cover-inner #coverStage::before { opacity: 1; }
+html.cover-preview.cover-inner .cover-art { opacity: 0; }
+/* A stationary navigation frame lets the selected tab move independently of
+   the title. The four destinations occupy equal tracks, the museum is separate. */
+@media (min-width: 861px) {
+  html.cover-preview .topbar .crumb { flex: 0 0 164px; }
+  html.cover-preview .topbar h2 { white-space: nowrap; }
+  html.cover-preview .topbar .top-links {
+    --slot: clamp(61px, 5.35vw, 85px);
+    display: grid; grid-template-columns: repeat(4, var(--slot)) max-content;
+    position: relative; isolation: isolate; gap: 0; align-items: center;
+  }
+  html.cover-preview .topbar .top-links button { padding: 10px 9px; }
+  html.cover-preview .topbar .top-links button[aria-current] { background: transparent; }
+  html.cover-preview .top-links:has([data-target="blog"][aria-current]) { --tab: 1; }
+  html.cover-preview .top-links:has([data-target="projects"][aria-current]) { --tab: 2; }
+  html.cover-preview .top-links:has([data-target="moments"][aria-current]) { --tab: 3; }
+  html.cover-preview .topbar .top-links::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; width: var(--slot);
+    border-radius: 14px; pointer-events: none; z-index: -1;
+    background: linear-gradient(125deg, var(--accent-soft), color-mix(in srgb, var(--accent-tertiary) 26%, transparent));
+    transform: translateX(calc(var(--tab, 0) * 100%));
+    transition: transform .4s cubic-bezier(.24,.75,.2,1);
+  }
+  html.cover-preview .topbar .top-links button::after { transition: transform .32s var(--ease); }
+  html.cover-preview .topbar .dock-btn { position: relative; }
+  html.cover-preview .topbar .dock-label {
+    position: absolute; top: calc(100% + 8px); right: 0; padding: 5px 10px;
+    background: var(--bg); box-shadow: var(--shadow); border: 1px solid var(--border);
+    border-radius: 9px; color: var(--ink); pointer-events: none;
+    max-width: none; transition: opacity .2s; margin: 0;
+  }
+}
+@media (min-width: 861px) and (max-width: 1200px) {
+  html.cover-preview .topbar .crumb { flex-basis: 119px; }
+  html.cover-preview .topbar .eyebrow { display: none; }
+  html.cover-preview .topbar h2 { font-size: 22px; }
+  html.cover-preview .topbar .top-links { --slot: clamp(48px, 5vw, 60px); }
+  html.cover-preview .topbar .top-links button { font-size: 12px; padding: 8px 5px; }
+  html.cover-preview .topbar .top-actions { gap: 4px; }
+}
+/* A different object from the desk marks each chapter. Keep all illustrations
+   out of the article/accessibility tree, and reserve room before they load. */
+html.cover-preview #blog { --stationery: url("assets/illustrations/journal.svg"); --wash: #ffc7c5; }
+html.cover-preview #projects { --stationery: url("assets/illustrations/workbench.svg"); --wash: #d6c8ff; }
+html.cover-preview #moments { --stationery: url("assets/illustrations/snapshots.svg"); --wash: #ffdf9b; }
+html.cover-preview #memoryGalleryMount { padding-top: 0; }
+html.cover-preview :is(#blog > .section-hero-row, #creativeLab .lab-intro, #memoryGalleryMount .memory-intro) {
+  --inset: clamp(24px, 2.8vw, 44px);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; min-height: clamp(232px, 19vw, 280px);
+  margin: 0 0 30px; padding: 30px 39% 30px var(--inset); border-radius: 28px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--bg) 61%, var(--glass-solid)), color-mix(in srgb, var(--bg) 70%, var(--wash)));
+  box-shadow: 0 14px 38px #633d6110, inset 0 1px var(--hi); border: 1px solid var(--border);
+}
+html.cover-preview :is(#blog > .section-hero-row, .lab-intro, .memory-intro)::before,
+html.cover-preview :is(#blog > .section-hero-row, .lab-intro, .memory-intro)::after {
+  content: ""; position: absolute; inset: 0 3% 0 auto; width: 34%; pointer-events: none; z-index: -1;
+}
+html.cover-preview :is(#blog > .section-hero-row, .lab-intro, .memory-intro)::before {
+  width: 50%; right: 0;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 17%, transparent) 1px, transparent 1.3px);
+  background-size: 17px 17px; mask-image: linear-gradient(90deg,transparent,#000);
+}
+html.cover-preview :is(#blog > .section-hero-row, .lab-intro, .memory-intro)::after {
+  background: var(--stationery) center / contain no-repeat;
+  transition: transform .65s var(--ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html.cover-preview body:not(.no-decor) :is(#blog > .section-hero-row, .lab-intro, .memory-intro):hover::after {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+html.cover-preview #blog .hero-orbit { display: none; }
+html.cover-preview :is(#blog .section-kicker, #creativeLab .lab-intro .lab-eyebrow, #memoryGalleryMount .memory-eyebrow) {
+  margin: 0 0 13px; color: color-mix(in srgb, var(--accent-primary) 30%, var(--ink));
+  font: 650 11px/1.45 ui-monospace, monospace; letter-spacing: .13em;
+}
+html.cover-preview :is(#blog .section-display, #creativeLab .lab-intro h3, #memoryGalleryMount .memory-intro h3) {
+  margin: 0; font-size: clamp(30px, 2.9vw, 44px); line-height: 1.27; letter-spacing: -.045em; font-weight: 750;
+}
+html.cover-preview #memoryGalleryMount .memory-intro h3 span { display: block; }
+html.cover-preview :is(#blog .section-display span, #creativeLab .lab-intro h3 em, #memoryGalleryMount .memory-intro h3 span:last-child) {
+  color: color-mix(in srgb, var(--ink) 58%, var(--accent-primary));
+}
+html.cover-preview :is(#blog .section-sub, #creativeLab .lab-intro-copy, #memoryGalleryMount .memory-intro-copy) {
+  margin: 14px 0 0; font-size: 14px; line-height: 1.8; color: var(--ink); opacity: .88;
+}
+html.cover-preview :is(#creativeLab .lab-intro-note, #memoryGalleryMount .memory-bookmark) {
+  position: absolute; bottom: 14px; right: 20px; min-height: auto; padding: 0;
+  display: flex; gap: 5px; align-items: baseline; color: var(--ink);
+  transform: none; background: none; border: 0;
+}
+html.cover-preview :is(.lab-intro-note, .memory-bookmark) span:first-child { display: none; }
+html.cover-preview :is(#creativeLab .lab-intro-note, #memoryGalleryMount .memory-bookmark) b { font: italic 16px/1 Georgia, serif; }
+html.cover-preview #blog :is(.blog-card,.bf-chip) {
+  backdrop-filter: none; -webkit-backdrop-filter: none; will-change: auto;
+  border-color: var(--border); box-shadow: 0 9px 26px #6a405411, inset 0 1px var(--hi);
+}
+html.cover-preview #blog .blog-card {
+  border-radius: 22px; background: color-mix(in srgb, var(--bg) 56%, var(--glass-solid));
+}
+html.cover-preview #blog .blog-card :is(.date,p,.read-more) {
+  color: color-mix(in srgb, var(--ink) 85%, var(--accent-primary));
+}
+html.cover-preview #blog :is(.bm-cat, .bm-min, .bf-chip) {
+  color: color-mix(in srgb, var(--ink) 86%, var(--accent-primary));
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.cover-preview #blog .bf-chip.active {
+  background: linear-gradient(115deg, #ffcee4, #ffe6b4); color: #573951;
+}
+@media (max-width: 760px), (min-width: 861px) and (max-width: 1050px) {
+  html.cover-preview :is(#creativeLab .lab-intro-note, #memoryGalleryMount .memory-bookmark) { display: none; }
+}
+@media (max-width: 620px) {
+  html.cover-preview :is(#blog > .section-hero-row, #creativeLab .lab-intro, #memoryGalleryMount .memory-intro) {
+    display: block; margin-bottom: 22px; min-height: auto; padding: 22px 17px; border-radius: 22px;
+  }
+  html.cover-preview :is(#blog .section-display, #creativeLab .lab-intro h3, #memoryGalleryMount .memory-intro h3) {
+    font-size: clamp(21px, 6.1vw, 32px);
+  }
+  html.cover-preview :is(#blog > .section-hero-row, .lab-intro, .memory-intro)::after {
+    width: 33%; inset: 20px 1% auto auto; height: 92px;
+  }
+  html.cover-preview :is(#blog .section-sub, #creativeLab .lab-intro-copy, #memoryGalleryMount .memory-intro-copy) { font-size: 13px; }
+  html.cover-preview :is(#blog .section-kicker, #creativeLab .lab-intro .lab-eyebrow, #memoryGalleryMount .memory-eyebrow) {
+    margin-bottom: 10px; font-size: 9px;
+  }
+}
 /* Keep UI-03C's calibrated image box. The lower edge feathers into the room's
    ambient color rather than cutting off at the foreground sheet. One source,
    two fixed 1/3px blur surfaces. No per-frame filter or viewport backdrop blur. */
@@ -154,20 +315,22 @@ html.cover-settling .cover-art::after { transition: opacity var(--cover-duration
 #coverStage.art-ready .cover-art img { opacity: 1; }
 .cover-art { mask-image: linear-gradient(to right, transparent, #000 24px), linear-gradient(to bottom, #000 70%, transparent); mask-composite: intersect; }
 /* Local glass for the primary cards, solid-enough editorial surfaces below. */
-html.cover-preview.cover-home #about .home-hero {
+html.cover-preview #about .home-hero {
   background: linear-gradient(115deg, color-mix(in srgb, var(--u2-paper) 97%, transparent) 5%, color-mix(in srgb, var(--u2-rose) 92%, transparent) 78%);
-  border-color: var(--border); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-color: var(--border); backdrop-filter: none; -webkit-backdrop-filter: none;
   box-shadow: inset 0 1px 0 var(--hi), 0 18px 44px #3e283b20;
 }
-html.cover-preview.cover-home #about .home-content-group {
+html.cover-preview #about .home-content-group {
   background: color-mix(in srgb, var(--u2-paper) 93%, transparent);
   border-color: color-mix(in srgb, var(--border) 75%, var(--u2-line));
   box-shadow: inset 0 1px 0 var(--hi), 0 12px 28px #3e283b12;
 }
 .cover-guides { display: none; }
 @media (max-width: 375px) {
-  html.cover-preview.cover-home #about .home-hero-actions { padding-inline: 12px; gap: 6px; }
-  html.cover-preview.cover-home #about .home-hero-button { padding-inline: 4px; font-size: 12px; }
+  html.cover-preview .topbar #sectionTitle { font-size: 20px; white-space: nowrap; }
+  html.cover-preview .topbar .top-actions { gap: 4px; }
+  html.cover-preview #about .home-hero-actions { padding-inline: 12px; gap: 6px; }
+  html.cover-preview #about .home-hero-button { padding-inline: 4px; font-size: 12px; }
 }
 html.cover-debug .cover-guides { display: block; }
 .cover-visible-guide { position: absolute; inset: 8px; border: 1px dashed #fce1b980; font: 10px monospace; color: #fff7e6; padding: 8px; text-shadow: 0 1px 2px #432c40; }
@@ -189,27 +352,27 @@ html.cover-debug:not(.cover-home) #coverDebugPanel { display: none; }
 html.cover-preview body.night #coverStage { background: radial-gradient(ellipse at 65% 20%, #625164, transparent 60%), #332d40; }
 @media (max-width: 860px) {
   html.cover-preview { --cover-art-height: min(620px, 70vh); }
-  html.cover-preview.cover-home .topbar { padding: 10px 12px 16px; gap: 8px; border-radius: 18px; }
-  html.cover-preview.cover-home .topbar h2 { font-size: 25px; }
-  html.cover-preview.cover-home .topbar .eyebrow { font-size: 8px; letter-spacing: .12em; }
-  html.cover-preview.cover-home #about { padding: 0; border-radius: 22px; }
-  html.cover-preview.cover-home #about .home-hero {
+  html.cover-preview .topbar { padding: 10px 12px 16px; gap: 8px; border-radius: 18px; }
+  html.cover-preview .topbar h2 { font-size: 25px; }
+  html.cover-preview .topbar .eyebrow { font-size: 8px; letter-spacing: .12em; }
+  html.cover-preview #about { padding: 0; border-radius: 22px; }
+  html.cover-preview #about .home-hero {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; min-height: 0; border-radius: 22px;
   }
-  html.cover-preview.cover-home #about .home-hero-art { grid-column: 1; grid-row: 1; margin: 9px 9px 0; border-radius: 15px; height: clamp(154px, 48vw, 303px); }
-  html.cover-preview.cover-home #about .home-hero-art img { object-position: 50% 27%; }
-  html.cover-preview.cover-home #about .home-hero-art figcaption { font-size: 9px; left: 9px; bottom: 9px; padding: 5px 9px; }
-  html.cover-preview.cover-home #about .home-hero-copy { grid-row: 2; padding: 20px 19px 0; }
-  html.cover-preview.cover-home #about .home-hero h3 { font-size: 28px; margin-bottom: 10px; }
-  html.cover-preview.cover-home #about .home-hero-kicker { font-size: 9px; margin-bottom: 8px; }
-  html.cover-preview.cover-home #about .home-hero-description { font-size: 13px; margin-bottom: 12px; }
-  html.cover-preview.cover-home #about .home-hero-tags li { font-size: 11px; padding-inline: 7px; }
-  html.cover-preview.cover-home #about .home-hero-actions { grid-column: 1; grid-row: 3; padding: 18px; }
-  html.cover-preview.cover-home #about .home-hero-button { gap: 5px; padding: 12px; font-size: 13px; justify-content: center; }
-  html.cover-preview.cover-home #about #heroRoom { gap: 5px; }
+  html.cover-preview #about .home-hero-art { grid-column: 1; grid-row: 1; margin: 9px 9px 0; border-radius: 15px; height: clamp(154px, 48vw, 303px); }
+  html.cover-preview #about .home-hero-art img { object-position: 50% 27%; }
+  html.cover-preview #about .home-hero-art figcaption { font-size: 9px; left: 9px; bottom: 9px; padding: 5px 9px; }
+  html.cover-preview #about .home-hero-copy { grid-row: 2; padding: 20px 19px 0; }
+  html.cover-preview #about .home-hero h3 { font-size: 28px; margin-bottom: 10px; }
+  html.cover-preview #about .home-hero-kicker { font-size: 9px; margin-bottom: 8px; }
+  html.cover-preview #about .home-hero-description { font-size: 13px; margin-bottom: 12px; }
+  html.cover-preview #about .home-hero-tags li { font-size: 11px; padding-inline: 7px; }
+  html.cover-preview #about .home-hero-actions { grid-column: 1; grid-row: 3; padding: 18px; }
+  html.cover-preview #about .home-hero-button { gap: 5px; padding: 12px; font-size: 13px; justify-content: center; }
+  html.cover-preview #about #heroRoom { gap: 5px; }
   .cover-art { left: 0; mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-composite: add; }
   html.cover-debug #coverDebugPanel { right: 10px; top: auto; bottom: 180px; width: min(280px, calc(100vw - 20px)); max-height: 40svh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.cover-preview.cover-home :is(#about, .side-rail, .topbar, .page-progress, #starCanvas), html.cover-preview #coverStage::after, html.cover-preview .cover-art::after { transition: none; }
+  html.cover-preview :is(#about, .side-rail, .topbar, .page-progress, #starCanvas), html.cover-preview #coverStage::after, html.cover-preview .cover-art::after { transition: none; }
 }

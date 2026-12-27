@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 200" fill="none">
+  <defs>
+    <linearGradient id="ink" x1="40" y1="190" x2="300" y2="10" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e693ac" stop-opacity="0"/>
+      <stop offset="1" stop-color="#de8a97" stop-opacity=".5"/>
+    </linearGradient>
+    <path id="glint" d="M0-12C1-4 3-1 10 0 3 1 1 4 0 12-1 4-3 1-10 0-3-1-1-4 0-12Z"/>
+  </defs>
+  <g stroke="url(#ink)" stroke-width=".9">
+    <path d="M-10 161C52 18 372-36 361 25S190 213 30 191"/>
+    <path d="M-5 83C122 129 316 92 390-7"/>
+    <path d="M3 91C127 139 313 98 390 9"/>
+    <circle cx="273" cy="62" r="34"/>
+    <circle cx="273" cy="62" r="52" stroke-dasharray="1 5"/>
+  </g>
+  <g fill="#df839a" opacity=".59">
+    <use href="#glint" x="227" y="31"/>
+    <use href="#glint" transform="translate(329 103) scale(.68)"/>
+    <use href="#glint" transform="translate(317 37) scale(.45)"/>
+    <circle cx="277" cy="10" r="2"/>
+    <circle cx="352" cy="76" r="1.8"/>
+    <circle cx="174" cy="95" r="2.5"/>
+  </g>
+</svg>

@@ -83,7 +83,7 @@
 
   /* ---------------------------------------------------- 小工具 ---- */
   const reduceMotion = () => {
-    try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    try { return body.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -163,6 +163,56 @@
   const lyrView = $('#mmLyricsView');
   const lyrTrack = $('#mmLyricsTrack');
   const lyrEmpty = $('#mmLyricsEmpty');
+  // Static furniture lives outside mmStage, whose record pool is rebuilt on edits.
+  function element(tag, cls, text) {
+    const node = d.createElement(tag);
+    node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  const dial = element('div', 'mm-dial');
+  const dialIndex = element('strong', 'mm-dial-index');
+  const sleeve = element('div', 'mm-sleeve');
+  const shelf = element('section', 'mm-shelf');
+  const shelfRows = element('div', 'mm-shelf-rows');
+  const shelfStatus = element('small', 'mm-shelf-status');
+  const serial = i => String(i + 1).padStart(2, '0');
+  if (sceneEl && stageEl && detailEl) {
+    dial.setAttribute('aria-hidden', 'true');
+    dial.append(element('small', 'mm-dial-label', 'Nº'), dialIndex);
+    stageEl.before(dial);
+    const nav = element('div', 'mm-flip');
+    for (const dir of [-1, 1]) {
+      const button = element('button', 'mm-flip-btn');
+      button.type = 'button';
+      button.setAttribute('aria-label', dir < 0 ? '浏览上一张唱片' : '浏览下一张唱片');
+      button.addEventListener('click', () => stepBy(dir));
+      nav.appendChild(button);
+    }
+    $('.mm-foot', sceneEl)?.prepend(nav);
+    const head = element('header', 'mm-shelf-head');
+    head.append(element('b', 'mm-shelf-title', '馆藏目录'), shelfStatus);
+    shelf.append(head, shelfRows);
+    shelf.setAttribute('aria-label', '馆藏目录');
+    detailEl.appendChild(shelf);
+    if (loadEl) $('.mm-load-orbit', loadEl)?.prepend(sleeve);
+    archArt?.addEventListener('error', () => archArtWrap?.classList.add('is-empty'));
+  }
+
+  // The catalogue is a silent shortcut to the same selection as the wheel.
+  function buildShelf(list) {
+    const frag = d.createDocumentFragment();
+    list.forEach((rec, i) => {
+      const button = element('button', 'mm-shelf-row');
+      button.type = 'button';
+      button.append(element('span', 'mm-track-no', serial(i)),
+        element('span', 'mm-track-title', rec.track.title || rec.musicId),
+        element('small', 'mm-track-artist', rec.label || rec.track.artist || ''));
+      button.addEventListener('click', () => selectIndex(i));
+      frag.appendChild(button);
+    });
+    shelfRows.replaceChildren(frag);
+  }
   /* 第十轮：Archive 里的独立进度条（LIVE 显示 / BROWSE 淡出，数据来自同一个 #audio） */
   const progBox = $('#mmArchiveProgress');
   const progPlay = $('#mmProgPlay');
@@ -691,12 +741,19 @@
     let ok = 0, fail = 0;
     return Promise.all(images.map((src) => new Promise((resolve) => {
       const img = new Image();
+      let settled = false;
       const finish = (good) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(deadline);
+        img.onload = img.onerror = null;
         done += 1;
         good ? (ok += 1) : (fail += 1);
         onProgress(done, total);
         resolve();
       };
+      // Slow artwork may finish in the gallery. Never hold the whole UI hostage.
+      const deadline = setTimeout(() => finish(false), 2800);
       img.onload = () => finish(true);
       img.onerror = () => finish(false);
       img.src = src;
@@ -734,6 +791,9 @@
     const list = records();
     state.records = list;
     const n = list.length;
+    if (!state.rendered || o.rebuild || !n) buildShelf(list);
+    dial.hidden = !n;
+    sceneEl?.classList.toggle('mm-no-records', !n);
     if (sceneCount) sceneCount.textContent = String(n);
 
     if (!n) {
@@ -802,8 +862,6 @@
     btn.style.setProperty('--mm-spin-delay', (-(rec.order * 3.7)).toFixed(1) + 's');
     /* 角度：按 id 做的稳定 tilt（FNV-1a），刷新多少次都是同一个姿势 */
     btn.style.setProperty('--mm-rot', tilt(rec.musicId, 7) + 'deg');
-    /* 入场错峰：用**位置**，让左右两侧错开（不是一列同时亮起） */
-    btn.style.setProperty('--mm-i', String(at % 7));
 
     const plate = d.createElement('span');
     plate.className = 'mm-disc-plate';
@@ -916,8 +974,11 @@
       if (!rec) return;
       const off = wrapOffset(at - state.fanPos, n);
       const a = Math.abs(off);
-      if (a > keep) { el.style.display = 'none'; return; }
-      el.style.display = '';
+      if (a >= keep) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+        return;
+      }
+      if (el.style.display) el.style.display = '';
       const th = off * step;
       const x = geo.cx + geo.rx * Math.cos(th);
       const y = geo.cy + geo.ry * Math.sin(th);
@@ -930,7 +991,6 @@
       setVar(el, '--mm-fy', y.toFixed(1) + 'px');
       setVar(el, '--mm-scale-data', sc.toFixed(3));
       setVar(el, '--mm-op', op.toFixed(3));
-      setVar(el, '--mm-blur', look.blur.toFixed(2) + 'px');
       /* z-index：越靠中心越上层（焦点最高）。
          ⚠️⚠️ 写的是 --mm-z-data（内联的自定义属性），**不是 style.zIndex**。
             两个原因：
@@ -969,6 +1029,11 @@
     sceneEl.style.setProperty('--mm-foot-x', g.footX + 'px');
     sceneEl.style.setProperty('--mm-foot-b', g.footB + 'px');
     sceneEl.style.setProperty('--mm-size', g.size + 'px');
+    sceneEl.style.setProperty('--mm-cx', g.cx + 'px');
+    sceneEl.style.setProperty('--mm-cy', g.cy + 'px');
+    sceneEl.style.setProperty('--mm-rx', g.rx + 'px');
+    sceneEl.style.setProperty('--mm-ry', g.ry + 'px');
+    sceneEl.style.setProperty('--mm-axis', g.apexX + 'px');
   }
 
   /* ============================================================
@@ -1024,20 +1089,19 @@
      swapContent —— 内容切换（需求第二 / 九条）
      ------------------------------------------------------------
      「滚轮快速浏览时不要整个页面左右飞」→ 动的**只有内部内容**：
-     fade + translate + blur，面板本体不重新滑入（那由 .mm-detail 的
-     入场过渡负责，只在展开 / 收起时跑一次）。
-     ⚠️ 手法是「移除类 → 强制提交 → 再加类」；animation 用 both 填充，
-        所以**动画没跑完 / animationend 不派发**时也停在最终态（铁律 2）。
+     透明度与位移的短过渡，面板本体只在展开 / 收起时移动。
      ⚠️ axis：档案卡是纵向一列 → 'y'；歌词是横向一条带 → 'x'。
      ============================================================ */
+  const swaps = new WeakMap();
   function swapContent(el, dir, axis) {
-    if (!el || !dir || reduceMotion()) return;
-    const y = axis !== 'x';
-    const cls = y ? (dir > 0 ? 'swap-y-fwd' : 'swap-y-back')
-                  : (dir > 0 ? 'swap-x-fwd' : 'swap-x-back');
-    el.classList.remove('swap-y-fwd', 'swap-y-back', 'swap-x-fwd', 'swap-x-back');
-    void el.offsetHeight;
-    el.classList.add(cls);
+    if (!el) return;
+    swaps.get(el)?.cancel();
+    if (!dir || reduceMotion() || !el.animate) return;
+    // Cancel a previous turn without forcing layout to restart a CSS keyframe.
+    const from = axis === 'x' ? `translateX(${dir * 18}px)` : `translateY(${dir * 14}px)`;
+    swaps.set(el, el.animate([
+      { opacity: .32, transform: from }, { opacity: 1, transform: 'none' }
+    ], { duration: 310, easing: 'cubic-bezier(.2,.76,.24,1)' }));
   }
 
   /* 把「当前句」推到取景框正中 —— 固定行高下就是一个乘法，不读每行的布局。
@@ -1154,7 +1218,7 @@
       lyrEl.classList.toggle('is-live', playing);
       lyrEl.classList.toggle('is-idle', !!cnt && !live);
     }
-    if (playing && !reduceMotion()) startLyr(); else stopLyr();
+    if (playing && cnt && !reduceMotion()) startLyr(); else stopLyr();
     return idx;
   }
 
@@ -1354,12 +1418,22 @@
     state.mode = mode;
     if (detailEl) detailEl.dataset.mode = mode;
     // Faded BROWSE controls must leave both the Tab order and accessibility tree.
-    if (progBar) {
+    if (progBox) {
       const hidden = mode !== 'live' && mode !== 'paused';
-      const restoreExit = hidden && progBar.contains(d.activeElement);
-      progBar.inert = hidden; progBar.setAttribute('aria-hidden', String(hidden));
+      const restoreExit = hidden && progBox.contains(d.activeElement);
+      progBox.inert = hidden;
+      progBox.setAttribute('aria-hidden', String(hidden));
       if (restoreExit && state.open) exitBtn?.focus({ preventScroll: true });
     }
+    const showLyrics = !!state.lyr.lines.length && (mode === 'live' || mode === 'paused');
+    if (showLyrics && shelf.contains(d.activeElement)) detailPlay?.focus({ preventScroll: true });
+    shelf.hidden = showLyrics;
+    if (lyrEl && lyrEl.hidden === showLyrics) {
+      lyrEl.hidden = !showLyrics;
+      if (showLyrics && state.open) measureLyrics(true);
+    }
+    const status = mode === 'browse' ? '点选浏览 · 不切歌' : '此唱片暂无歌词';
+    if (shelfStatus.textContent !== status) shelfStatus.textContent = status;
     syncProgress();
   }
 
@@ -1458,8 +1532,8 @@
           O11 已改指向 .mm-detail，并且新增静态契约 O48 守住
           「让位目标必须真的可滚」，不让它再烂掉。 */
     const box = e.target && e.target.closest
-      ? e.target.closest('.mm-detail-card, .mm-detail') : null;
-    if (canScrollBox(box, dy)) return;
+      ? e.target.closest('.mm-detail-card, .mm-shelf-rows, .mm-detail') : null;
+    if (canScrollBox(box, dy) || (box && box !== detailEl && canScrollBox(detailEl, dy))) return;
     if (e.preventDefault) e.preventDefault();
 
     const now = Date.now();
@@ -1486,7 +1560,7 @@
           · 生产路径照旧由 rAF 驱动（见 tick）
           · 回归装置可以同步连调 N 次，验证收敛、单调、无限循环的连续性
      ------------------------------------------------------------ */
-  function stepFan() {
+  function stepFan(dt = 1000 / 60) {
     if (!stageEl) return false;
     const dlt = state.fanTo - state.fanPos;
     if (Math.abs(dlt) <= FAN_EPS) {
@@ -1494,19 +1568,24 @@
       applyFan();
       return false;                            /* 收敛 → 停 rAF（静止时零开销） */
     }
-    state.fanPos += dlt * FAN_EASE;
+    // Same easing at 60 Hz, 120 Hz and under GPU contention.
+    state.fanPos += dlt * (1 - Math.pow(1 - FAN_EASE, dt * .06));
     applyFan();
     return true;
   }
-  function tick() {
+  let lastTick = 0;
+  function tick(now) {
     state.rafId = 0;
     if (!state.open || !stageEl) return;
-    if (stepFan()) state.rafId = requestAnimationFrame(tick);
+    const dt = clamp(now - lastTick, 1, 72);
+    lastTick = now;
+    if (stepFan(dt)) state.rafId = requestAnimationFrame(tick);
   }
   function startFan() {
-    if (state.rafId) return;
+    if (state.rafId || state.fanPos === state.fanTo) return;
     /* 「减少动态」时不做补间：直接落到目标（不是不做，是立刻到位） */
     if (reduceMotion()) { state.fanPos = state.fanTo; applyFan(); return; }
+    lastTick = performance.now();
     state.rafId = requestAnimationFrame(tick);
   }
   function stopFan() {
@@ -1598,6 +1677,12 @@
           别再从 state.selectedIndex 反推一遍（那就是第二份真相）。 */
     state.selectedIndex = ((Math.round(state.fanTo) % n) + n) % n;
     state.selected = state.detailOpen ? state.records[state.selectedIndex] : null;
+    const activeRow = shelfRows.children[state.selectedIndex];
+    if (activeRow && !activeRow.hasAttribute('aria-current')) {
+      shelfRows.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      activeRow.setAttribute('aria-current', 'true');
+      dialIndex.textContent = serial(state.selectedIndex);
+    }
 
     Object.keys(state.pool).forEach((id) => {
       const el = state.pool[id];
@@ -1620,7 +1705,7 @@
     const dir = moved ? (state.navDir || 1) : 0;
     if (state.selected) {
       fillDetail(state.selected);
-      /* 档案：fade + translateY + blur（需求第二条点名的三样），方向跟着滚轮 */
+      /* 档案切换方向跟随滚轮。 */
       if (dir && detailBody) swapContent(detailBody, dir, 'y');
     }
     /* 歌词：同一份 dir 也驱动它（横向进来，因为它是一条「带」）。
@@ -1631,6 +1716,9 @@
     syncCue();
     /* 第十轮：选中变了 → 右侧 LIVE/BROWSE/PAUSED 模式跟着变 */
     syncMode();
+    if (moved && vp.w > 900 && !shelf.hidden && activeRow) {
+      activeRow.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    }
   }
 
   /* ------------------------------------------------------------
@@ -2003,7 +2091,7 @@
       void loadEl.offsetHeight;
       loadEl.classList.add('on');
     }
-    const minMs = num(o.minMs, 1000);
+    const minMs = num(o.minMs, 580);
     setProgress(0, '正在检索档案');
     const t0 = Date.now();
 
@@ -2022,7 +2110,7 @@
     }).then(() => {
       if (token !== state.token) return state.records;
       setProgress(100, '欢迎来到音乐博物馆');
-      return sleep(reduceMotion() ? 60 : 260);
+      return sleep(reduceMotion() ? 0 : 110);
     }).then(() => finishEnter(token, o));
   }
 
@@ -2055,7 +2143,8 @@
        这样离开展厅后（场景 display:none）不会抢页面的滚动。
        必须 passive:false，否则 preventDefault 无效（浏览器会忽略它）。 */
     if (sceneEl) sceneEl.addEventListener('wheel', onWheel, { passive: false });
-    d.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    measureLyrics(true);
     startFan();
     return state.records;
   }
@@ -2081,7 +2170,7 @@
     /* 第八轮：擦除进度的 rAF 也要停（离厅后没人需要它，别留着空转） */
     stopLyr();
     if (sceneEl) sceneEl.removeEventListener('wheel', onWheel);
-    d.removeEventListener('resize', onResize);
+    window.removeEventListener('resize', onResize);
     /* 档案面板跟着场景一起收 —— 否则下次进来会「一开门就有东西摊在桌上」，
        而且 panel 上的内容还指着上一次那张唱片，语义是脏的。 */
     deselect();
@@ -2152,7 +2241,7 @@
           Promise.allSettled(fades.map(a => a.finished)).then(doneWhenClear);
         }
       }
-    }, instant ? 0 : 340 + 420);
+    }, instant ? 0 : 340);
     return true;
   }
 
@@ -2224,6 +2313,27 @@
 
   /* ⚠️ 走 requestExit（= 请宿主关），不要直接 exit() —— 见 requestExit 的注释 */
   if (exitBtn) exitBtn.addEventListener('click', () => requestExit());
+  if (stageEl) {
+    // Only the turntable handles swipes. Notes and catalogue retain native scroll.
+    let gesture;
+    stageEl.addEventListener('touchstart', e => {
+      gesture = e.touches.length === 1 ? { y:e.touches[0].clientY, moved:false } : null;
+    }, { passive:true });
+    stageEl.addEventListener('touchmove', e => {
+      if (!gesture || !state.open || e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      const delta = gesture.y - y;
+      if (Math.abs(delta) < (gesture.moved ? 64 : 32)) return;
+      gesture.moved = true;
+      gesture.y = y;
+      stepBy(delta > 0 ? 1 : -1);
+    }, { passive:true });
+    stageEl.addEventListener('touchend', e => {
+      if (gesture?.moved && e.cancelable) e.preventDefault();
+      gesture = null;
+    }, { passive:false });
+    stageEl.addEventListener('touchcancel', () => { gesture = null; }, { passive:true });
+  }
   /* 收起档案（面板右上角的 X）：和 Esc 第一级等价，留在展厅 */
   if (detailClose) detailClose.addEventListener('click', (e) => {
     e.stopPropagation();

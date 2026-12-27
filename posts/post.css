@@ -10,6 +10,11 @@
    ============================================================ */
 
 .post-wrap{
+  --paper:#fffcfb;
+  --print:#40334b;
+  --rose-ink:#9b4069;
+  --caption:#745d73;
+  --reader-size:clamp(16px,1.25vw,17px);
   /* ⚠️ z-index 只能压住 .bg-decor(0)，不能超过播放器。之前这里是 30，
      逼得下面要给 #floatingPlayer / .lyricbar 单独抬到 60 / 58；那两条
      一旦被别的页面（首页就是）加载，会反过来把播放器抬到移动端底部
@@ -18,13 +23,28 @@
      文章页和首页用同一套层级，谁都不用特批。 */
   position:relative;z-index:1;min-height:100vh;
   /* 底部留 130px：右下角那个常驻音乐播放器是 fixed 覆盖层，别压住结尾 */
-  padding:56px 28px 130px;display:flex;justify-content:center;align-items:flex-start;
+  padding:44px 28px 130px;display:flex;justify-content:center;align-items:flex-start;
 }
+body.night .post-wrap{--paper:#282032;--print:#f2eaf4;--rose-ink:#ffb8d3;--caption:#d2bed4}
+.spa-post .post-wrap{min-height:calc(100dvh - var(--post-bar));padding-bottom:72px}
+.post-large .post-wrap{--reader-size:clamp(18px,1.48vw,20px)}
 /* 歌词栏一登场就再让一截，正文结尾不会被它盖住 */
 body.lyrics-on .post-wrap{padding-bottom:230px}
 
-.post-card{
-  width:min(820px,100%);padding:50px 56px 44px;border-radius:36px;position:relative;
+.post-card.glass{
+  width:min(862px,100%);min-width:0;padding:54px clamp(34px,5vw,72px) 46px;
+  border-radius:30px;position:relative;isolation:isolate;
+  background:var(--paper);color:var(--print);border:1px solid var(--bd);
+  box-shadow:0 4px 14px rgba(106,63,103,.035),0 28px 88px -24px rgba(106,63,103,.19);
+  backdrop-filter:none;-webkit-backdrop-filter:none;will-change:auto;
+}
+.post-card::before{
+  content:"";position:absolute;inset:0 0 auto;height:270px;z-index:-1;
+  border-radius:inherit;pointer-events:none;
+  background:
+    url("journal-orbit.svg") right top / min(44%,370px) auto no-repeat,
+    radial-gradient(ellipse at 94% 0%,color-mix(in srgb,var(--peach) 34%,transparent),transparent 68%),
+    linear-gradient(var(--accent-soft),transparent);
 }
 
 /* 顶栏：返回 + 站点名 */
@@ -42,62 +62,66 @@ body.lyrics-on .post-wrap{padding-bottom:230px}
 .post-brand{font-weight:900;letter-spacing:.16em;color:#c99ab4;text-transform:uppercase}
 
 /* 标题区 */
-.post-kicker{letter-spacing:.16em;font-size:11px;font-weight:800;color:#d987a8;margin:0 0 12px}
+.post-kicker{
+  display:flex;align-items:center;gap:10px;letter-spacing:.16em;text-transform:uppercase;
+  font-size:12px;font-weight:800;color:var(--rose-ink);margin:0 0 18px;
+}
+.post-kicker::before{content:"";width:28px;height:2px;background:currentColor}
 .post-title{
-  font-size:clamp(27px,4.4vw,40px);line-height:1.28;letter-spacing:-.035em;
-  margin:0 0 16px;color:#5a465f;
+  font-size:clamp(30px,3.2vw,42px);line-height:1.3;letter-spacing:-.035em;
+  text-wrap:balance;overflow-wrap:anywhere;margin:0 0 22px;color:var(--print);
 }
 .post-meta{
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  font-size:11px;color:var(--muted);margin:0 0 28px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  font-size:13px;color:var(--caption);margin:0 0 34px;
 }
 .post-meta .date{
-  display:inline-flex;padding:6px 10px;border-radius:999px;background:#fff0a9;
-  font-size:10px;font-weight:900;color:#826848;
+  display:inline-flex;font-variant-numeric:tabular-nums;letter-spacing:.06em;
+  font-size:12px;font-weight:800;color:var(--rose-ink);
 }
 .post-meta .dot{width:3px;height:3px;border-radius:50%;background:rgba(177,145,163,.6)}
 
 .post-divider{
-  height:1px;border:0;margin:0 0 30px;
-  background:linear-gradient(90deg,rgba(221,179,198,.55),rgba(255,229,141,.35),transparent);
+  height:1px;border:0;margin:0 0 34px;
+  background:linear-gradient(90deg,var(--pink) 0 50px,var(--ring) 50px);
 }
 
 /* 正文 */
-.post-body{font-size:15px;line-height:2.05;color:var(--ink)}
+.post-body{font-size:var(--reader-size);line-height:1.96;color:var(--print);overflow-wrap:anywhere;text-wrap:pretty}
 .post-body>*:first-child{margin-top:0}
-.post-body p{margin:0 0 20px;color:var(--ink)}
+.post-body p{margin:0 0 1.3em;color:inherit}
 .post-body h2{
-  font-size:19px;letter-spacing:-.02em;margin:38px 0 14px;
-  display:flex;align-items:center;gap:9px;color:#5a465f;
+  font-size:1.35em;line-height:1.55;letter-spacing:-.015em;margin:2em 0 .8em;
+  position:relative;color:var(--print);text-wrap:pretty;
 }
-.post-body h2:before{content:"✿";color:#ee86ad;font-size:15px}
-.post-body h3{font-size:16px;margin:26px 0 10px;color:#5a465f}
+.post-body h2:before{content:"✦";position:absolute;left:-1.55em;top:.25em;color:var(--pink);font-size:.75em}
+.post-body h3{font-size:1.12em;margin:26px 0 10px;color:var(--print)}
 .post-body ul,.post-body ol{margin:0 0 20px;padding-left:22px}
-.post-body li{margin:0 0 9px;color:var(--ink)}
+.post-body li{margin:0 0 9px}
 .post-body li::marker{color:#ee86ad}
-.post-body strong{color:#c9608f}
-.post-body a{color:#df75a5;font-weight:800;text-decoration:none;border-bottom:1px dashed rgba(223,117,165,.5)}
+.post-body strong{color:var(--rose-ink)}
+.post-body a{color:var(--rose-ink);font-weight:700;text-decoration:none;border-bottom:1px dashed currentColor}
 .post-body a:hover{border-bottom-style:solid}
 
 .post-body blockquote{
   margin:22px 0;padding:16px 20px 16px 22px;border-radius:18px;
   background:linear-gradient(135deg,rgba(255,227,239,.66),rgba(255,243,194,.55));
   border-left:3px solid rgba(255,157,198,.62);
-  font-size:14px;line-height:1.95;color:#8c6f80;
+  font-size:.98em;line-height:1.95;color:var(--print);
 }
 .post-body blockquote p{margin:0}
 .post-body blockquote p+p{margin-top:10px}
 
 .post-body code{
   font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace;
-  font-size:.88em;padding:2px 6px;border-radius:7px;
-  background:rgba(255,214,230,.5);color:#b5567f;
+  font-size:.88em;padding:2px 6px;border-radius:7px;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  background:rgba(255,214,230,.5);color:var(--rose-ink);
 }
 .post-body pre{
   margin:22px 0;padding:18px 20px;border-radius:18px;overflow-x:auto;
   background:rgba(93,75,102,.06);border:1px solid rgba(177,145,163,.18);
 }
-.post-body pre code{background:none;padding:0;color:#5d4b66;font-size:12.5px;line-height:1.75}
+.post-body pre code{background:none;padding:0;color:inherit;font-size:.85em;line-height:1.75}
 
 /* 分隔线与正文配图（Markdown 的 --- 和 ![]() ） */
 .post-body hr{
@@ -123,12 +147,10 @@ body.lyrics-on .post-wrap{padding-bottom:230px}
 .post-tags{display:flex;gap:7px;flex-wrap:wrap}
 .post-tags span{
   font-size:10px;background:rgba(255,255,255,.64);border:1px solid rgba(255,255,255,.8);
-  padding:6px 9px;border-radius:999px;color:#96788f;
+  padding:6px 9px;border-radius:999px;color:var(--caption);
 }
 
 /* 夜间模式微调 */
-body.night .post-title,body.night .post-body,body.night .post-body p,
-body.night .post-body li,body.night .post-body h2,body.night .post-body h3{color:#f4eaf3}
 body.night .post-back{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16);color:#f3a6c5}
 body.night .post-back:hover{background:rgba(255,255,255,.2)}
 body.night .post-brand{color:#c9a8bf}
@@ -140,12 +162,54 @@ body.night .post-body pre{background:rgba(0,0,0,.28);border-color:rgba(255,255,2
 body.night .post-body pre code{color:#efe2f0}
 body.night .post-tags span{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#cbb6c4}
 
+.post-index{display:none}
+@media (min-width:1120px){
+  .post-index{
+    display:flex;flex-direction:column;gap:2px;counter-reset:section;
+    position:sticky;top:42px;max-height:calc(100dvh - 162px);overflow-y:auto;
+    flex:0 0 clamp(216px,18vw,260px);margin-left:clamp(26px,3.2vw,56px);
+    padding:14px 4px 8px;color:var(--caption);scrollbar-width:thin;
+  }
+  .post-index strong{
+    display:flex;align-items:center;gap:15px;margin:0 0 16px 10px;
+    color:var(--print);font-size:14px;letter-spacing:.1em;
+  }
+  .post-index strong::after{content:"";flex:1;height:1px;background:var(--ring)}
+  .post-index button{
+    display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:baseline;
+    position:relative;padding:9px 10px;color:inherit;border-radius:12px;
+    font:inherit;font-size:14px;line-height:1.6;text-align:left;text-wrap:balance;cursor:pointer;
+    transition:color .18s,background-color .18s;
+  }
+  .post-index button::before{
+    counter-increment:section;content:counter(section,decimal-leading-zero);
+    font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.05em;font-weight:700;
+  }
+  .post-index button:hover{color:var(--print);background:var(--glass)}
+  .post-index button[aria-current]{background:var(--accent-soft);color:var(--rose-ink);font-weight:700}
+}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) .post-card{animation:post-sheet .56s cubic-bezier(.2,.78,.24,1) backwards}
+  body:not(.reduce-motion) .post-index{animation:post-copy .4s .14s var(--ease) backwards}
+  body:not(.reduce-motion) .post-body{animation:post-copy .45s .07s var(--ease) backwards}
+}
+@keyframes post-sheet{
+  from{opacity:0;transform:translate3d(var(--post-x,0),var(--post-y,32px),0) scale(.965)}
+}
+@keyframes post-copy{from{opacity:0;translate:0 16px}}
 @media (max-width:760px){
   .post-wrap{padding:26px 16px 110px}
   body.lyrics-on .post-wrap{padding-bottom:210px}
-  .post-card{padding:30px 20px 28px;border-radius:26px}
+  .spa-post .post-wrap{padding:18px 10px calc(36px + env(safe-area-inset-bottom))}
+  .post-card.glass{padding:30px clamp(18px,5.4vw,34px) 28px;border-radius:22px}
   .post-top{margin-bottom:22px}
   .post-brand{display:none}
-  .post-body{font-size:14.5px;line-height:2}
+  .post-kicker{font-size:11px;margin-bottom:14px}
+  .post-title{font-size:clamp(24px,6.6vw,32px);line-height:1.38;margin-bottom:17px}
+  .post-meta{font-size:11px;gap:8px;margin-bottom:22px}
+  .post-meta .date{font-size:11px}
+  .post-divider{margin-bottom:24px}
+  .post-body h2{font-size:1.22em}
+  .post-body h2::before{position:static;margin-right:6px}
   .post-footer{flex-direction:column;align-items:flex-start}
 }

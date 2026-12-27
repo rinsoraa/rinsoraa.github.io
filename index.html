@@ -31,14 +31,14 @@
   const root = document.documentElement;
   root.classList.add('memory-preview', 'v4'); root.dataset.memoryLoadState = 'loading';
   const guard = document.createElement('style'); guard.dataset.memoryBootStyle = '';
-  guard.textContent = 'html.memory-preview #moments{scroll-margin-block-start:100svh}html.memory-preview #memoryGalleryMount{display:block;min-height:640px}html[data-memory-load-state="loading"]:not([data-memory-rendered]) #memoryGalleryMount{min-height:max(640px,100svh);padding:40px;color:var(--text)}@media(max-width:860px){html.memory-preview[data-pre-section="moments"] body:has(#app #about.active) .mobile-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}';
+  guard.textContent = 'html.memory-preview #moments{scroll-margin-block-start:100svh}html.memory-preview #memoryGalleryMount{display:block;min-height:640px}html[data-memory-load-state="loading"]:not([data-memory-rendered]) #memoryGalleryMount{min-height:max(640px,100svh);padding:40px;color:var(--text)}';
   document.head.appendChild(guard);
   const critical = (location.hash || '').toLowerCase() === '#moments';
   // Only the active direct album competes for the startup network queue.
   if (critical) for (const [href, as] of [['ui02.css?v=atelier-1', 'style'], ['memory-gallery-model.js?v=ui04b2-1', 'script'], ['memory-gallery.js?v=rh02fu1-1', 'script']]) {
     const hint = document.createElement('link'); hint.rel = 'preload'; hint.as = as; hint.href = href; document.head.appendChild(hint);
   }
-  const loader = document.createElement('script'); loader.src = 'memory-gallery-loader.js?v=rh02fu1-1'; loader.fetchPriority = critical ? 'high' : 'low';
+  const loader = document.createElement('script'); loader.src = 'memory-gallery-loader.js?v=journey-1'; loader.fetchPriority = critical ? 'high' : 'low';
   let timer;
   function launch() { timer = setTimeout(failed, 12000); document.head.appendChild(loader); }
   function failed() { clearTimeout(timer); if (root.dataset.memoryLoadState !== 'loading') return; root.dataset.memoryLoadState = 'error'; root.classList.remove('memory-preview'); guard.remove(); const host = document.getElementById('memoryGalleryMount'); if (host) host.hidden = true; }
@@ -57,7 +57,7 @@
         hint.href = 'assets/illustrations/' + href; hint.fetchPriority = 'high';
         document.head.appendChild(hint);
       }
-      for (const [href, as] of [['ui02.css?v=atelier-1', 'style'], ['cover-stage.css?v=atelier-1', 'style'], ['cover-stage.js?v=atelier-1', 'script']]) {
+      for (const [href, as] of [['ui02.css?v=atelier-1', 'style'], ['cover-stage.css?v=journey-1', 'style'], ['cover-stage.js?v=journey-1', 'script']]) {
         const hint = document.createElement('link'); hint.rel = 'preload'; hint.as = as; hint.href = href;
         document.head.appendChild(hint);
       }
@@ -81,11 +81,11 @@
   <meta name="twitter:description" content="记录一些喜欢的东西，也记录正在成为的自己。">
   <meta name="twitter:image" content="https://rinsora.dpdns.org/assets/site-card.png">
   <title>空凛 · Rinsora 的小窝</title>
-  <link rel="stylesheet" href="style.css?v=ui03a-1">
+  <link rel="stylesheet" href="style.css?v=journey-1">
   <!-- V3 组件 / 动画层：必须排在 style.css 之后（同名选择器靠后写者胜） -->
-  <link rel="stylesheet" href="v3.css">
+  <link rel="stylesheet" href="v3.css?v=journey-1">
   <!-- 文章排版：真实文章页用它，首页点进文章时的 #spaPost 浮层也复用它 -->
-  <link rel="stylesheet" href="posts/post.css">
+  <link rel="stylesheet" href="posts/post.css?v=journey-1">
   <!-- 音乐博物馆场景层（music-museum.css / -data.js / .js，约 200KB 源码）
        改为**按需加载**：首次进馆时由 script.js 的 loadMuseum() 注入，
        首屏不再拖这三份低频资源。它的选择器全圈在 .mm-* / body.museum-open 里，
@@ -136,9 +136,9 @@
      room/room.css 是独立 3D 试玩页的样式，内含 :root/body/h1 等全局规则；
      嵌入首页时 canvas 已由 room.js + room-drawer.css 负责尺寸，不再加载它，
      避免把首页的根背景、状态点、字体等一起污染。 -->
-<link rel="stylesheet" href="room-drawer.css?v=atelier-1">
+<link rel="stylesheet" href="room-drawer.css?v=arrival-1">
 <!-- V4 视觉增强层：必须最后加载，用独立命名空间覆盖微光 / 玻璃 / 房间控件 -->
-<link rel="stylesheet" href="v4.css?v=atelier-1">
+<link rel="stylesheet" href="v4.css?v=journey-1">
 <link rel="stylesheet" href="home-hero.css?v=atelier-1">
 <!-- UI-02 is opt-in; this file only activates presentation for ?ui02=1. -->
 <script src="ui02.js?v=atelier-1"></script>
@@ -203,7 +203,7 @@ if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchPar
       const root = document.documentElement;
       root.dataset.coverLoadState = 'error';
       document.getElementById('coverStage')?.remove();
-      root.classList.remove('cover-preview', 'cover-home', 'cover-exposed', 'cover-settling');
+      root.classList.remove('cover-preview', 'cover-home', 'cover-exposed', 'cover-settling', 'cover-shell', 'cover-inner');
       const offerRetry = () => {
         if (document.getElementById('coverRetry')) return;
         const retry = document.createElement('button');
@@ -220,7 +220,7 @@ if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchPar
     document.querySelector('link[rel="stylesheet"][href^="ui02.css"]')?.setAttribute('blocking', 'render');
     const coverStyle = document.createElement('link');
     coverStyle.rel = 'stylesheet';
-    coverStyle.href = 'cover-stage.css?v=atelier-1';
+    coverStyle.href = 'cover-stage.css?v=journey-1';
     coverStyle.dataset.coverStageStyles = '1';
     coverStyle.dataset.coverStageState = 'loading';
     coverStyle._rinsoraCoverReady = new Promise(resolve => {
@@ -239,7 +239,7 @@ if (new URLSearchParams(location.search).get('ui02') === '1' && new URLSearchPar
     coverStyle.setAttribute('blocking', 'render');
     document.head.appendChild(coverStyle);
     const coverScript = document.createElement('script');
-    coverScript.src = 'cover-stage.js?v=atelier-1';
+    coverScript.src = 'cover-stage.js?v=journey-1';
     coverScript.defer = true;
     const scriptDeadline = setTimeout(coverFallback, 12000);
     coverScript.addEventListener('load', () => clearTimeout(scriptDeadline), { once: true });
@@ -752,7 +752,14 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
       <span class="blob blob-a"></span><span class="blob blob-b"></span><span class="blob blob-c"></span>
       <span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span><span class="spark s4">✧</span>
     </div>
-    <header class="spa-post-bar"><h2 id="spaPostTitle">阅读文章</h2><button type="button" id="spaPostClose" data-post-close aria-label="关闭文章并返回列表">返回列表 ×</button></header>
+    <header class="spa-post-bar">
+      <button type="button" id="spaPostClose" data-post-close aria-label="关闭文章并返回列表">返回列表</button>
+      <h2 id="spaPostTitle">阅读文章</h2>
+      <div class="post-tools">
+        <span id="postPercent" aria-hidden="true">0%</span>
+        <button type="button" id="postType" aria-label="放大正文字号" aria-pressed="false">Aa</button>
+      </div>
+    </header>
     <div class="spa-post-view" id="spaPostView" tabindex="0" role="region" aria-label="文章正文">
       <p id="spaPostStatus" class="spa-post-status" role="status" aria-live="polite"></p>
       <div id="spaPostBody" aria-busy="false"></div>
@@ -960,7 +967,7 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
 
 <script src="gh-api.js"></script>
 <script src="music-data.js"></script>
-<script src="music.js"></script>
+<script src="music.js?v=journey-1"></script>
 <script src="music-upload.js"></script>
 <script src="projects-data.js"></script>
 <script src="projects.js"></script>
@@ -968,14 +975,14 @@ if (document.documentElement.classList.contains('cover-preview') && document.doc
 <script src="blog-admin.js"></script>
 <!-- 音乐博物馆（music-museum-data.js / music-museum.js）与它的 CSS 改为
      首次进馆时由 script.js 的 loadMuseum() 按需注入，见 enterMuseum 上方。 -->
-<script src="script.js?v=atelier-1"></script>
+<script src="script.js?v=journey-1"></script>
 
 <!-- Step 3：房间抽屉。room-drawer.js 先设置 __ROOM_OPTIONS__，随后 module 版 room.js 才执行 -->
 <div id="roomDrawer" aria-hidden="true"><div id="roomDrawerMount"></div></div>
 <button id="roomCloseBtn" type="button">收起房间</button>
 <div id="roomPullHint" aria-hidden="true">↑ SCROLL TO ENTER MY ROOM</div>
 <div id="roomRotateHint" aria-hidden="true"><div>请把手机横过来<small>横屏才能进入房间</small></div></div>
-<script src="room-drawer.js?v=atelier-2"></script>
+<script src="room-drawer.js?v=arrival-1"></script>
 <script src="home-hero.js?v=atelier-1"></script>
 <!-- V4：视觉增强 / 房间灯光控件；失败时静默降级，不影响任何既有逻辑 -->
 <script src="v4.js?v=atelier-1"></script>

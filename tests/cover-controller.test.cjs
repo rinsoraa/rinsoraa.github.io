@@ -19,6 +19,10 @@ async function fixture({mobile=false,reduced=false}={}){
  const f=await fixture();assert(f.ids.has('coverStatus'));assert(!f.ids.has('coverControls'));assert(!f.ids.has('coverToggle'));
  for(let n=0;n<3;n++)assert(f.wheel(-30).prevented);assert.equal(f.frames.size,1);assert.equal(f.writes.length,0,'Wheel callback must not commit visual styles');f.flush();assert.equal(f.about.style.getPropertyValue('transform'),'translateY(50.00px)');assert.equal(f.writes.filter(x=>x.id==='about'&&x.key==='transform').length,1);
  const reversal=await fixture();reversal.wheel(-900);reversal.wheel(600);reversal.flush();assert.equal(reversal.root.dataset.coverState,'CLOSED','Clamp each input in order, not an unbounded net sum');
+ const glide=await fixture();glide.wheel(-360);glide.flush();
+ glide.about.sample='matrix(1,0,0,1,0,90)'; // 90 px rendered on the way to 200 px
+ glide.wheel(45);glide.flush();
+ assert.equal(glide.about.style.getPropertyValue('transform'),'translateY(65.00px)','Reverse from the visible frame rather than the pending target');
  const escape=await fixture();escape.wheel(-90);escape.events.get('keydown')({key:'Escape'});assert.equal(escape.frames.size,0,'Escape cancels uncommitted input');escape.flush();assert.equal(escape.root.dataset.coverState,'CLOSED');
  const route=await fixture();route.wheel(-90);route.events.get('hashchange')();assert.equal(route.frames.size,0);route.flush();assert.equal(route.root.dataset.coverState,'CLOSED');
  const handoff=await fixture();handoff.wheel(-90);handoff.settings.classList.add('open');handoff.sync();assert.equal(handoff.frames.size,0);assert.equal(handoff.root.dataset.coverState,'CLOSED');

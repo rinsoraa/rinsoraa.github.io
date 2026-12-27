@@ -153,47 +153,14 @@ body.night .radial-item.active{
 
 /* ============================================================
    22. 页面转场
-   ------------------------------------------------------------
-   目标：点 Blog 时是「旧内容先退、再转场、新内容进入」，
-   而不是旧内容瞬间消失。四套 preset 由 navigateTo() 按
-   「从哪来 → 到哪去」挑一套，避免所有页面都是同一个 fade。
-   ------------------------------------------------------------
-   时序（JS 控制）：
-     .anim-out  220ms  →  换 .active  →  .tr-* 进场 520ms
+   导航同步切换布局，退出的栏目脱离文档流。位移与透明度由 runTransition 管理。
    ============================================================ */
-.page-section{will-change:transform,opacity}
-/* style.css 里 .page-section.active 自带一个 sectionIn 动画。这里按掉它，
-   转场一律由下面的 preset 负责 —— 否则 preset 播完被摘掉的那一瞬间，
-   计算值会变回 sectionIn，浏览器会把这个动画**重播**一遍（肉眼可见的二次入场）。 */
-.page-section.active{animation:none}
-/* 老的「退场页」：脱离文档流叠在原位，淡出 + 轻微上移并缩小。
-   刻意用 position:absolute（而不是留在流里）：
-     · 留在流里会让页面高度在 240ms 里跳一下，滚动条会闪；
-     · 绝对定位 + pointer-events:none 对布局和命中测试都是透明的，
-       探针量几何时它即便还在也影响不到任何 rect。
-   240ms 后由 JS 摘掉 .leaving。 */
 .section-stack{position:relative}
+.page-section.active,.page-section.leaving{animation:none}
 .page-section.leaving{
-  display:block;position:absolute;left:0;right:0;top:0;
-  pointer-events:none;animation:pgOut .24s var(--ease) both;
+  display:block;position:absolute;inset:0 0 auto;
+  pointer-events:none;
 }
-@keyframes pgOut{to{opacity:0;transform:translateY(-14px) scale(.985)}}
-
-/* 1) 横向滑移：About ↔ Blog（左边走的向左退、右边进来的从右入） */
-.page-section.active.tr-slide-x{animation:trSlideX .52s var(--ease) both}
-@keyframes trSlideX{from{opacity:0;transform:translateX(46px) scale(.99)}to{opacity:1;transform:none}}
-
-/* 2) 上下落位：Blog ↔ Projects */
-.page-section.active.tr-drop{animation:trDrop .54s var(--ease) both}
-@keyframes trDrop{from{opacity:0;transform:translateY(34px) scale(.99)}to{opacity:1;transform:none}}
-
-/* 3) 模糊显影：Projects → About（旧项目卡片缩小，About 从 blur 里清晰起来） */
-.page-section.active.tr-blur{animation:trBlur .6s var(--ease) both}
-@keyframes trBlur{from{opacity:0;filter:blur(14px);transform:scale(1.015)}to{opacity:1;filter:blur(0);transform:none}}
-
-/* 4) 纵深推入：进入 Moments 这种「轻内容」时用，从后面推上来 */
-.page-section.active.tr-zoom{animation:trZoom .56s var(--ease) both}
-@keyframes trZoom{from{opacity:0;transform:scale(.955) translateY(16px)}to{opacity:1;transform:none}}
 
 /* ============================================================
    23. 跨文档转场遮罩
@@ -583,9 +550,14 @@ body.night .card-tools{filter:none}
 }
 
 @media (max-width:860px){
-  /* 底栏从 3 格变 4 格（新增「碎碎念」）。style.css 里是 repeat(3,1fr)。 */
-  .mobile-nav{grid-template-columns:repeat(4,1fr)}
-  .mobile-nav button{font-size:10.5px}
+  /* 固定五个目的地，避免切换栏目时底栏长成两排。 */
+  .mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  .mobile-nav button{font-size:10.5px;padding:8px 2px;min-width:0;transition:background-color .24s,color .24s}
+  .mobile-nav button span{transition:transform .35s var(--ease)}
+  .mobile-nav button.active span{transform:translateY(-2px) scale(1.12)}
+  body:not(.spa-post-open):is(:not(.lyrics-on),.lyrics-hidden) #floatingPlayer{bottom:var(--mobile-nav-reserve,calc(94px + env(safe-area-inset-bottom,0px)))}
+  #miniLyricsBtn.off{opacity:1;color:var(--ink)}
+  #miniLyricsBtn.off .dock-ic::after{content:"";position:absolute;top:8px;left:-2px;width:23px;height:1.5px;background:currentColor;transform:rotate(45deg);box-shadow:0 -2px var(--bg)}
   .mobile-nav button span{font-size:15px}
   /* 手机端不需要扇形导航（侧栏整个不显示），但要把时间四条压紧一点 */
   .time-row{grid-template-columns:50px 1fr 38px}
@@ -626,10 +598,6 @@ body.night .card-tools{filter:none}
 @media (prefers-reduced-motion:reduce){
   .reveal{opacity:1;transform:none}
   .page-section.leaving{display:none;animation:none}
-  .page-section.active.tr-slide-x,
-  .page-section.active.tr-drop,
-  .page-section.active.tr-blur,
-  .page-section.active.tr-zoom{animation:none;opacity:1;transform:none;filter:none}
   .mp-progress:after{display:none}
   .mp-disc{animation:none!important}
   body.cursor-hover .cursor-ring{transform:translate(-50%,-50%) scale(1.15)}
